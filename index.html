@@ -19,21 +19,23 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
 
-    /* IP 連線輸入列 */
-    .ip-bar {
-      display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px;
-      border-bottom: 1px solid #1e293b;
+    /* 連線設定區 */
+    .conn-group {
+      display: flex; flex-direction: column; gap: 8px;
+      margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
     }
+    .ip-row { display: flex; gap: 8px; align-items: center; }
+    .field-lbl { font-size: 12px; color: #94a3b8; font-weight: 700; width: 54px; flex-shrink: 0; }
     .ip-input {
-      flex: 1; background: #090d16; border: 1px solid #334155; border-radius: 10px;
-      padding: 10px 12px; color: #f8fafc; font-size: 15px; font-weight: 700;
+      flex: 1; min-width: 0; background: #090d16; border: 1px solid #334155; border-radius: 10px;
+      padding: 8px 10px; color: #f8fafc; font-size: 13px; font-weight: 700;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       user-select: text; -webkit-user-select: text; outline: none;
     }
     .ip-input:focus { border-color: #38bdf8; }
     .ip-input:disabled { opacity: 0.6; }
     .btn-conn {
-      padding: 0 16px; border: none; border-radius: 10px; font-size: 14px; font-weight: 800;
+      padding: 8px 14px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800;
       background: #38bdf8; color: #090d16; cursor: pointer; transition: 0.15s; white-space: nowrap;
     }
     .btn-conn.connected { background: #ef4444; color: #fff; }
@@ -81,7 +83,6 @@
     .pwm-lbl { font-size: 12px; color: #94a3b8; font-weight: 600; }
     .pwm-num { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
 
-    /* 速度上限拉桿 */
     .slider-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid #1e293b; }
     .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
     input[type="range"] { width: 100%; accent-color: #38bdf8; height: 6px; }
@@ -138,12 +139,17 @@
 </head>
 <body>
 
-  <!-- 儀表板面板 -->
   <div class="panel">
-    <!-- 輸入車 IP 列 -->
-    <div class="ip-bar">
-      <input type="text" class="ip-input" id="ipInput" placeholder="輸入遙控車 IP (如 192.168.1.134)" inputmode="decimal" />
-      <button class="btn-conn" id="connBtn" onclick="toggleConnect()">連線</button>
+    <div class="conn-group">
+      <div class="ip-row">
+        <span class="field-lbl">橋接器</span>
+        <input type="text" class="ip-input" id="bridgeInput" placeholder="http://localhost:3000" />
+      </div>
+      <div class="ip-row">
+        <span class="field-lbl">遙控車</span>
+        <input type="text" class="ip-input" id="ipInput" placeholder="192.168.1.134" inputmode="decimal" />
+        <button class="btn-conn" id="connBtn" onclick="toggleConnect()">連線</button>
+      </div>
     </div>
 
     <div class="top-bar">
@@ -187,7 +193,6 @@
     </div>
   </div>
 
-  <!-- 搖桿與巡航控制面板 -->
   <div class="panel">
     <div class="control-area">
       <div class="joy-single" id="singlePad">
@@ -222,6 +227,7 @@
   let isConnected = false;
   let controlMode = 'single';
 
+  const bridgeInput = document.getElementById('bridgeInput');
   const ipInput = document.getElementById('ipInput');
   const connBtn = document.getElementById('connBtn');
   const vl = document.getElementById('vl');
@@ -234,12 +240,22 @@
   const modeBadge = document.getElementById('modeBadge');
   const cruiseBtn = document.getElementById('cruiseBtn');
 
-  // 載入上次記憶的 IP（預設 192.168.1.134）
+  // 自動判斷本機電腦用 localhost:3000，手機用 192.168.1.1:3000
+  const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const defaultBridge = isMobile ? 'http://192.168.1.1:3000' : 'http://localhost:3000';
+  bridgeInput.value = localStorage.getItem('iw_bridge_url') || defaultBridge;
   ipInput.value = localStorage.getItem('iw_car_ip') || '192.168.1.134';
+
+  function getBridgeBase() {
+    let u = bridgeInput.value.trim().replace(/\/+$/, '');
+    if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u;
+    return u;
+  }
 
   function updateConnUI(connected, ip = '') {
     isConnected = connected;
     ipInput.disabled = connected;
+    bridgeInput.disabled = connected;
     if (connected) {
       connBtn.textContent = '斷線';
       connBtn.classList.add('connected');
@@ -254,6 +270,10 @@
   }
 
   async function toggleConnect() {
+    const base = getBridgeBase();
+    if (!base) return alert('請輸入橋接伺服器網址');
+    localStorage.setItem('iw_bridge_url', base);
+
     if (!isConnected) {
       const ip = ipInput.value.trim();
       if (!ip) return alert('請先輸入遙控車 IP 位址');
@@ -261,7 +281,7 @@
       connBtn.disabled = true;
       connBtn.textContent = '連線中...';
       try {
-        const res = await fetch(`/connect?ip=${encodeURIComponent(ip)}`);
+        const res = await fetch(`${base}/connect?ip=${encodeURIComponent(ip)}`);
         const data = await res.json();
         if (data.ok) {
           updateConnUI(true, data.ip);
@@ -271,19 +291,19 @@
         }
       } catch (e) {
         updateConnUI(false);
-        alert('無法連接電腦橋接伺服器 (bridge.js)');
+        alert('無法連接橋接器！請確認：\n1. 電腦已執行 node bridge.js\n2. 若用手機開 HTTPS 網頁，請在網址列鎖頭設定「允許不安全內容」或直接開 http://192.168.1.1:3000');
       } finally {
         connBtn.disabled = false;
       }
     } else {
       emergencyStop();
-      await fetch('/disconnect').catch(() => {});
+      await fetch(`${base}/disconnect`).catch(() => {});
       updateConnUI(false);
     }
   }
 
-  // 打開網頁時自動同步後端現有連線狀態
-  fetch('/status').then(r => r.json()).then(d => {
+  // 同步後端狀態
+  fetch(`${getBridgeBase()}/status`).then(r => r.json()).then(d => {
     if (d.connected) {
       ipInput.value = d.ip;
       updateConnUI(true, d.ip);
@@ -327,12 +347,12 @@
     const now = Date.now();
     if (!force && now - lastTx < 70) return;
     lastTx = now;
-    fetch(`/cmd?l=${curL}&r=${curR}`).catch(() => {});
+    fetch(`${getBridgeBase()}/cmd?l=${curL}&r=${curR}`).catch(() => {});
   }
 
   setInterval(() => {
     if (isConnected && (curL !== 0 || curR !== 0)) {
-      fetch(`/cmd?l=${curL}&r=${curR}`).catch(() => {});
+      fetch(`${getBridgeBase()}/cmd?l=${curL}&r=${curR}`).catch(() => {});
     }
   }, 180);
 

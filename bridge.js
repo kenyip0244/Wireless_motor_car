@@ -38,7 +38,7 @@ function connectCar(ip, callback) {
     if (settled) return;
     settled = true;
     disconnectCar();
-    callback(new Error('連線逾時，請檢查 IP 或遙控車電源'));
+    callback(new Error('連線逾時，請檢查遙控車 IP 或電源'));
   });
 
   socket.on('error', (err) => {
@@ -57,6 +57,17 @@ function connectCar(ip, callback) {
 }
 
 http.createServer((req, res) => {
+  // 允許 GitHub Pages (HTTPS) 跨來源及區域網絡存取
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true');
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    return res.end();
+  }
+
   const url = new URL(req.url, 'http://localhost');
 
   if (url.pathname === '/connect') {
@@ -100,5 +111,5 @@ http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(fs.readFileSync('./index.html'));
 }).listen(3000, '0.0.0.0', () => {
-  console.log('🚀 伺服器已啟動：請用手機瀏覽器打開 http://192.168.1.1:3000');
+  console.log('🚀 橋接伺服器運行中：http://localhost:3000 (區網: http://192.168.1.1:3000)');
 });
