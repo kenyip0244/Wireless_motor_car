@@ -1,4 +1,4 @@
-const http = require('http');
+﻿const http = require('http');
 const fs = require('fs');
 const net = require('net');
 
@@ -6,9 +6,11 @@ const CAR_PORT = 8726;
 let tcp = null;
 let currentIp = '';
 let isConnected = false;
+let lastWord = '';
 
 function disconnectCar() {
   isConnected = false;
+  lastWord = '';
   if (tcp) {
     tcp.removeAllListeners();
     tcp.destroy();
@@ -24,21 +26,24 @@ function connectCar(ip, callback) {
   let settled = false;
 
   socket.setTimeout(3000);
-
   socket.connect(CAR_PORT, ip, () => {
     if (settled) return;
     settled = true;
     socket.setTimeout(0);
     isConnected = true;
-    console.log(`✅ 已成功連上遙控車 ${ip}:${CAR_PORT}`);
+    console.log(`✅ Connected to car at ${ip}:${CAR_PORT}`);
     callback(null);
+  });
+
+  socket.on('data', (buf) => {
+    console.log('📩 Car reply:', buf.toString().trim());
   });
 
   socket.on('timeout', () => {
     if (settled) return;
     settled = true;
     disconnectCar();
-    callback(new Error('連線逾時，請檢查遙控車 IP 或電源'));
+    callback(new Error('Connection timed out. Check car IP or battery power.'));
   });
 
   socket.on('error', (err) => {
@@ -50,23 +55,29 @@ function connectCar(ip, callback) {
 
   socket.on('close', () => {
     if (isConnected) {
-      console.log(`⚠️ 與 ${currentIp} 連線已中斷`);
+      console.log(`⚠️ Disconnected from ${currentIp}`);
       isConnected = false;
+      lastWord = '';
     }
   });
 }
 
+// Map joystick (l, r) values to stock .ino commands (no trailing \n)
+function mapToStockCommand(l, r) {
+  if (Math.abs(l) < 30 && Math.abs(r) < 30) return 'stop';
+  if (l > 0 && r > 0 && Math.abs(l - r) < 80) return 'forward';
+  if (l < 0 && r < 0 && Math.abs(l - r) < 80) return 'backward';
+  if (l > r) return 'rightTurn';
+  return 'leftTurn';
+}
+
 http.createServer((req, res) => {
-  // 允許 GitHub Pages (HTTPS) 跨來源及區域網絡存取
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    return res.end();
-  }
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
 
   const url = new URL(req.url, 'http://localhost');
 
@@ -74,15 +85,11 @@ http.createServer((req, res) => {
     const ip = (url.searchParams.get('ip') || '').trim();
     if (!ip) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ ok: false, error: '請輸入有效 IP' }));
+      return res.end(JSON.stringify({ ok: false, error: 'Please enter a valid IP' }));
     }
     connectCar(ip, (err) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      if (err) {
-        res.end(JSON.stringify({ ok: false, error: err.message }));
-      } else {
-        res.end(JSON.stringify({ ok: true, ip }));
-      }
+      res.end(JSON.stringify(err ? { ok: false, error: err.message } : { ok: true, ip }));
     });
     return;
   }
@@ -99,10 +106,14 @@ http.createServer((req, res) => {
   }
 
   if (url.pathname === '/cmd') {
-    const l = url.searchParams.get('l') || 0;
-    const r = url.searchParams.get('r') || 0;
-    if (tcp && isConnected && !tcp.destroyed) {
-      tcp.write(`M:${l},${r}\n`);
+    const l = Number(url.searchParams.get('l') || 0);
+    const r = Number(url.searchParams.get('r') || 0);
+    const word = mapToStockCommand(l, r);
+
+    if (tcp && isConnected && !tcp.destroyed && (word !== lastWord || word === 'stop')) {
+      lastWord = word;
+      tcp.write(word);
+      console.log(`📤 Sent: ${word}`);
     }
     res.writeHead(200);
     return res.end('OK');
@@ -111,5 +122,5 @@ http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(fs.readFileSync('./index.html'));
 }).listen(3000, '0.0.0.0', () => {
-  console.log('🚀 橋接伺服器運行中：http://localhost:3000 (區網: http://192.168.1.1:3000)');
+  console.log('🚀 Bridge running: http://localhost:3000 (LAN: http://192.168.1.1:3000)');
 });

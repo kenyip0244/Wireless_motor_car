@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
@@ -18,8 +18,6 @@
       border: 1px solid #1e293b; border-radius: 18px; padding: 14px 16px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
-
-    /* 連線設定區 */
     .conn-group {
       display: flex; flex-direction: column; gap: 8px;
       margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
@@ -40,8 +38,6 @@
     }
     .btn-conn.connected { background: #ef4444; color: #fff; }
     .btn-conn:disabled { opacity: 0.6; }
-
-    /* 頂部狀態與模式切換 */
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .badge {
       font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
@@ -61,8 +57,6 @@
       padding: 6px 10px; border-radius: 7px; cursor: pointer; transition: 0.15s;
     }
     .seg-btn.active { background: #38bdf8; color: #090d16; }
-
-    /* 車速儀表板 */
     .dash-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .gauge-box { position: relative; width: 150px; height: 95px; display: flex; justify-content: center; }
     .gauge-svg { width: 150px; height: 95px; overflow: visible; }
@@ -74,7 +68,6 @@
     .gauge-text { position: absolute; bottom: 4px; text-align: center; }
     .gauge-val { font-size: 28px; font-weight: 800; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
     .gauge-unit { font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 1px; }
-
     .pwm-cols { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .pwm-item {
       background: #090d16; border: 1px solid #1e293b; border-radius: 10px;
@@ -82,15 +75,11 @@
     }
     .pwm-lbl { font-size: 12px; color: #94a3b8; font-weight: 600; }
     .pwm-num { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
-
     .slider-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid #1e293b; }
     .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
     input[type="range"] { width: 100%; accent-color: #38bdf8; height: 6px; }
-
-    /* 搖桿操控區 */
     .control-area { display: flex; justify-content: center; align-items: center; min-height: 230px; }
     .hidden { display: none !important; }
-
     .joy-single {
       position: relative; width: 220px; height: 220px; border-radius: 50%;
       background: radial-gradient(circle, #090d16 40%, #131b2e 100%);
@@ -107,7 +96,6 @@
       box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45);
       left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
     }
-
     .dual-wrap { width: 100%; display: flex; justify-content: space-around; align-items: center; gap: 16px; }
     .track-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .track-title { font-size: 12px; font-weight: 700; color: #94a3b8; }
@@ -125,7 +113,6 @@
       box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
       left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
     }
-
     .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .btn-act {
       padding: 14px 10px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800;
@@ -138,7 +125,6 @@
   </style>
 </head>
 <body>
-
   <div class="panel">
     <div class="conn-group">
       <div class="ip-row">
@@ -240,7 +226,6 @@
   const modeBadge = document.getElementById('modeBadge');
   const cruiseBtn = document.getElementById('cruiseBtn');
 
-  // 自動判斷本機電腦用 localhost:3000，手機用 192.168.1.1:3000
   const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
   const defaultBridge = isMobile ? 'http://192.168.1.1:3000' : 'http://localhost:3000';
   bridgeInput.value = localStorage.getItem('iw_bridge_url') || defaultBridge;
@@ -291,7 +276,7 @@
         }
       } catch (e) {
         updateConnUI(false);
-        alert('無法連接橋接器！請確認：\n1. 電腦已執行 node bridge.js\n2. 若用手機開 HTTPS 網頁，請在網址列鎖頭設定「允許不安全內容」或直接開 http://192.168.1.1:3000');
+        alert('無法連接橋接器！請確認電腦已執行 node bridge.js');
       } finally {
         connBtn.disabled = false;
       }
@@ -302,7 +287,6 @@
     }
   }
 
-  // 同步後端狀態
   fetch(`${getBridgeBase()}/status`).then(r => r.json()).then(d => {
     if (d.connected) {
       ipInput.value = d.ip;
@@ -411,7 +395,6 @@
     dualState.r = 0;
   }
 
-  // 單搖桿
   const singlePad = document.getElementById('singlePad');
   const singleKnob = document.getElementById('singleKnob');
   let singlePtr = null;
@@ -449,7 +432,6 @@
   singlePad.addEventListener('pointerup', endSingle);
   singlePad.addEventListener('pointercancel', endSingle);
 
-  // 雙搖桿
   const dualState = { l: 0, r: 0, ptrL: null, ptrR: null };
   const R_TRACK = 68;
 
