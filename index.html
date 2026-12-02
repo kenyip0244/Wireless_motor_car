@@ -233,9 +233,20 @@
           optionalServices: BLE_SERVICES
         });
         bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
-        bleBtn.textContent = '連線中...';
-        const server = await bleDevice.gatt.connect();
-        const services = await server.getPrimaryServices();
+        let services = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            bleBtn.textContent = 連線中 (/3)...;
+            const server = await bleDevice.gatt.connect();
+            await new Promise(r => setTimeout(r, 350));
+            if (!bleDevice.gatt.connected) throw new Error('GATT dropped');
+            services = await server.getPrimaryServices();
+            break;
+          } catch (err) {
+            if (attempt === 3) throw err;
+            await new Promise(r => setTimeout(r, 400));
+          }
+        }
 
         // 自動尋找具備寫入權限的透傳特徵值 (Characteristic)
         for (const svc of services) {
@@ -524,3 +535,4 @@
 </script>
 </body>
 </html>
+
