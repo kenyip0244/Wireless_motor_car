@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'iw-agility-pwa-v2';
+﻿const CACHE_NAME = 'iw-agility-pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
@@ -26,4 +26,5 @@ self.addEventListener('fetch', event => {
       .catch(() => caches.match(event.request))
   );
 });
+
 

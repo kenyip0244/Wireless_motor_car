@@ -546,71 +546,107 @@
     drawerToggle.className = isCruising ? 'conn-pill cruise' : 'conn-pill online';
   }
 
-  async function toggleBLE() {
-    if (!('bluetooth' in navigator)) return alert('請使用 Chrome 或 Edge 開啟此網頁。');
-    if (!bleDevice) {
-      try {
-        userDisconnected = false;
-        bleBtn.textContent = '搜尋藍牙中...';
-        bleDevice = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: BLE_SERVICES
-        });
-        bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
-
-        let services = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          try {
-            bleBtn.textContent = `連線中 (${attempt}/3)...`;
-            const server = await bleDevice.gatt.connect();
-            await new Promise(r => setTimeout(r, 350));
-            if (!bleDevice.gatt.connected) throw new Error('GATT dropped');
-            services = await server.getPrimaryServices();
-            break;
-          } catch (err) {
-            if (attempt === 3) throw err;
-            await new Promise(r => setTimeout(r, 400));
-          }
+  async function connectGatt(dev, maxAttempts = 3) {
+      let services = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          bleBtn.textContent = maxAttempts > 1 ? `連線中 (${attempt}/${maxAttempts})...` : '自動重連 HC-04BLE...';
+          const server = await Promise.race([
+            dev.gatt.connect(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+          ]);
+          await new Promise(r => setTimeout(r, 350));
+          if (!dev.gatt.connected) throw new Error('GATT dropped');
+          services = await server.getPrimaryServices();
+          break;
+        } catch (err) {
+          if (attempt === maxAttempts) throw err;
+          await new Promise(r => setTimeout(r, 400));
         }
-
-        for (const svc of services) {
-          const chars = await svc.getCharacteristics();
-          for (const c of chars) {
-            if (c.properties.writeWithoutResponse || c.properties.write) { bleChar = c; break; }
-          }
-          if (bleChar) break;
-        }
-        if (!bleChar) throw new Error('找不到藍牙寫入通道');
-
-        bleBtn.textContent = '斷開藍牙';
-        bleBtn.classList.add('connected');
-        serialBtn.disabled = true;
-        setIdBtn.disabled = false;
-        pingBtn.disabled = false;
-        pingBtn.classList.add('ping-ready');
-
-        const savedNum = getSavedCarMap()[bleDevice.id];
-        if (savedNum) {
-          carNumInput.value = savedNum;
-          await sendPacket(`ID:${savedNum}`, true);
-          setDrawerOpen(false);
-        } else {
-          await sendPacket('PING', true);
-        }
-        updateOnlineBadge();
-      } catch (e) {
-        onBLEDisconnected();
-        if (e.name !== 'NotFoundError') alert('藍牙連線失敗：' + e.message);
       }
-    } else {
-      emergencyStop();
-      userDisconnected = true;
-      if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
-      onBLEDisconnected();
-    }
-  }
 
-  async function onBLEDisconnected() {
+      let writeChar = null;
+      for (const svc of services) {
+        const chars = await svc.getCharacteristics();
+        for (const c of chars) {
+          if (c.properties.writeWithoutResponse || c.properties.write) { writeChar = c; break; }
+        }
+        if (writeChar) break;
+      }
+      if (!writeChar) throw new Error('找不到藍牙寫入通道');
+      return writeChar;
+    }
+
+    async function finishBLEConnect(dev, writeChar) {
+      bleDevice = dev;
+      bleChar = writeChar;
+      bleDevice.removeEventListener('gattserverdisconnected', onBLEDisconnected);
+      bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
+
+      bleBtn.textContent = '斷開藍牙';
+      bleBtn.classList.add('connected');
+      serialBtn.disabled = true;
+      setIdBtn.disabled = false;
+      pingBtn.disabled = false;
+      pingBtn.classList.add('ping-ready');
+
+      const savedNum = getSavedCarMap()[bleDevice.id];
+      if (savedNum) {
+        carNumInput.value = savedNum;
+        await sendPacket(`ID:${savedNum}`, true);
+        setDrawerOpen(false);
+      } else {
+        await sendPacket('PING', true);
+      }
+      updateOnlineBadge();
+    }
+
+    async function toggleBLE() {
+      if (!('bluetooth' in navigator)) return alert('請使用 Chrome 或 Edge 開啟此網頁。');
+      if (!bleDevice) {
+        try {
+          userDisconnected = false;
+
+          // 1. 優先嘗試免彈窗自動直連已授權的 HC-04BLE
+          if (typeof navigator.bluetooth.getDevices === 'function') {
+            try {
+              const known = await navigator.bluetooth.getDevices();
+              const target = known.find(d => d.name && (d.name === 'HC-04BLE' || d.name.startsWith('HC-04')));
+              if (target) {
+                const writeChar = await connectGatt(target, 1);
+                await finishBLEConnect(target, writeChar);
+                return;
+              }
+            } catch (autoErr) {
+              console.warn('Auto-connect skipped, opening filtered picker:', autoErr);
+            }
+          }
+
+          // 2. 彈出已過濾清單（只顯示 HC-04BLE / HC-04 / IW 裝置）
+          bleBtn.textContent = '搜尋 HC-04BLE...';
+          const picked = await navigator.bluetooth.requestDevice({
+            filters: [
+              { name: 'HC-04BLE' },
+              { namePrefix: 'HC-04' },
+              { namePrefix: 'IW' }
+            ],
+            optionalServices: BLE_SERVICES
+          });
+          const writeChar = await connectGatt(picked, 3);
+          await finishBLEConnect(picked, writeChar);
+        } catch (e) {
+          onBLEDisconnected();
+          if (e.name !== 'NotFoundError') alert('藍牙連線失敗：' + e.message);
+        }
+      } else {
+        emergencyStop();
+        userDisconnected = true;
+        if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+        onBLEDisconnected();
+      }
+    }
+
+    async function onBLEDisconnected() {
     const prevDev = bleDevice;
     bleChar = null;
     isBleWriting = false;
@@ -868,3 +904,4 @@
 </script>
 </body>
 </html>
+
