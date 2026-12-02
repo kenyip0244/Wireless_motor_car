@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IW Agility 多車藍牙駕駛艙</title>
+  <title>IW Agility 無段變速駕駛艙</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
@@ -27,7 +27,7 @@
     }
     .id-lbl { font-size: 12px; color: #94a3b8; font-weight: 700; white-space: nowrap; }
     .id-input {
-      width: 72px; background: #090d16; border: 1px solid #334155; border-radius: 8px;
+      width: 68px; background: #090d16; border: 1px solid #334155; border-radius: 8px;
       padding: 6px 8px; color: #38bdf8; font-size: 14px; font-weight: 800; text-align: center;
       user-select: text; -webkit-user-select: text; outline: none;
     }
@@ -82,7 +82,13 @@
     }
     .pwm-lbl { font-size: 12px; color: #94a3b8; font-weight: 600; }
     .pwm-num { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
-    .control-area { display: flex; justify-content: center; align-items: center; min-height: 230px; }
+    .slider-box {
+      margin-top: 10px; background: #090d16; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 12px;
+    }
+    .slider-top { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; font-weight: 700; margin-bottom: 6px; }
+    .slider-top span:last-child { color: #38bdf8; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .control-area { display: flex; justify-content: center; align-items: center; min-height: 225px; }
     .hidden { display: none !important; }
     .joy-single {
       position: relative; width: 220px; height: 220px; border-radius: 50%;
@@ -179,8 +185,16 @@
       </div>
     </div>
 
+    <div class="slider-box">
+      <div class="slider-top">
+        <span>動力上限 / 巡航定速</span>
+        <span id="maxPwmText">220 / 255</span>
+      </div>
+      <input type="range" id="maxPwmSlider" min="90" max="255" value="220" oninput="onSliderChange()" />
+    </div>
+
     <div class="log-box">
-      <span>指令：<strong id="txWord" style="color:#38bdf8;">-</strong></span>
+      <span>封包：<strong id="txWord" style="color:#38bdf8;">-</strong></span>
       <span>鍵盤：W A S D / 空白鍵急煞</span>
     </div>
   </div>
@@ -216,8 +230,10 @@
 <script>
   let bleDevice = null, bleChar = null;
   let port = null, writer = null;
-  let curL = 0, curR = 0, lastWord = '';
+  let curL = 0, curR = 0, lastSentPacket = '';
+  let maxPwm = 220;
   let isCruising = false;
+  let lastTxTime = 0;
   const encoder = new TextEncoder();
 
   const bleBtn = document.getElementById('bleBtn');
@@ -233,6 +249,8 @@
   const dirLabel = document.getElementById('dirLabel');
   const cruiseBtn = document.getElementById('cruiseBtn');
   const txWord = document.getElementById('txWord');
+  const maxPwmSlider = document.getElementById('maxPwmSlider');
+  const maxPwmText = document.getElementById('maxPwmText');
 
   const BLE_SERVICES = [
     '0000ffe0-0000-1000-8000-00805f9b34fb',
@@ -242,6 +260,14 @@
   ];
 
   function isLinkReady() { return !!(bleChar || writer); }
+
+  function onSliderChange() {
+    maxPwm = parseInt(maxPwmSlider.value, 10);
+    maxPwmText.textContent = `${maxPwm} / 255`;
+    if (isCruising) {
+      setMotor(maxPwm, maxPwm, true);
+    }
+  }
 
   function getSavedCarMap() {
     try { return JSON.parse(localStorage.getItem('iw_car_map') || '{}'); } catch { return {}; }
@@ -300,14 +326,12 @@
         setIdBtn.disabled = false;
         pingBtn.disabled = false;
 
-        // 檢查此藍牙卡是否已有記憶編號，若有則自動發送給車身數碼管顯示
         const savedNum = getSavedCarMap()[bleDevice.id];
         if (savedNum) {
           carNumInput.value = savedNum;
-          await sendRawCommand(`ID:${savedNum}`, true);
+          await sendPacket(`ID:${savedNum}`, true);
         } else {
-          // 首次連線自動閃燈尋車，方便現場辨認
-          await sendRawCommand('PING', true);
+          await sendPacket('PING', true);
         }
         updateOnlineBadge();
       } catch (e) {
@@ -347,7 +371,7 @@
         setIdBtn.disabled = false;
         pingBtn.disabled = false;
         updateOnlineBadge();
-        sendRawCommand('stop', true);
+        sendPacket('M:0,0', true);
       } catch (e) { port = null; writer = null; }
     } else {
       await disconnectSerial();
@@ -376,27 +400,23 @@
     if (!num || num < 1 || num > 9999) return alert('請輸入 1 至 9999 的車身編號');
     if (bleDevice) saveCarMap(bleDevice.id, num);
     updateOnlineBadge();
-    await sendRawCommand(`ID:${num}`, true);
+    await sendPacket(`ID:${num}`, true);
   }
 
   async function pingCar() {
-    await sendRawCommand('PING', true);
+    await sendPacket('PING', true);
   }
 
-  function mapToStockCommand(l, r) {
-    if (Math.abs(l) < 30 && Math.abs(r) < 30) return 'stop';
-    if (l > 0 && r > 0 && Math.abs(l - r) < 80) return 'forward';
-    if (l < 0 && r < 0 && Math.abs(l - r) < 80) return 'backward';
-    if (l > r) return 'rightTurn';
-    return 'leftTurn';
-  }
-
-  async function sendRawCommand(word, force = false) {
+  async function sendPacket(cmd, force = false) {
     if (!isLinkReady()) return;
-    if (!force && word === lastWord) return;
-    lastWord = word;
-    txWord.textContent = word;
-    const payload = encoder.encode(word);
+    const now = Date.now();
+    // 50ms 節流防止 BLE 封包塞車，急煞或指定指令強制即時發送
+    if (!force && (cmd === lastSentPacket || (now - lastTxTime < 50))) return;
+
+    lastSentPacket = cmd;
+    lastTxTime = now;
+    txWord.textContent = cmd;
+    const payload = encoder.encode(cmd + '\n');
     try {
       if (bleChar) {
         if (bleChar.properties.writeWithoutResponse) await bleChar.writeValueWithoutResponse(payload);
@@ -410,9 +430,13 @@
     }
   }
 
+  function applyDeadzone(val) {
+    return Math.abs(val) < 25 ? 0 : Math.round(val);
+  }
+
   function setMotor(l, r, force = false) {
-    curL = Math.round(l);
-    curR = Math.round(r);
+    curL = applyDeadzone(l);
+    curR = applyDeadzone(r);
     vl.textContent = curL;
     vr.textContent = curR;
 
@@ -421,23 +445,29 @@
     speedPct.textContent = Math.round(ratio * 100) + '%';
     gaugeFill.style.strokeDashoffset = (188.5 * (1 - ratio)).toFixed(1);
 
-    const word = mapToStockCommand(curL, curR);
-    if (word === 'stop') {
+    if (curL === 0 && curR === 0) {
       dirLabel.textContent = 'STOP';
       gaugeFill.style.stroke = '#38bdf8';
-    } else if (word === 'forward') {
-      dirLabel.textContent = isCruising ? 'CRUISE FWD' : 'FORWARD';
+    } else if (curL > 0 && curR > 0) {
+      dirLabel.textContent = isCruising ? 'CRUISE' : 'FORWARD';
       gaugeFill.style.stroke = isCruising ? '#f59e0b' : '#22c55e';
-    } else if (word === 'backward') {
+    } else if (curL < 0 && curR < 0) {
       dirLabel.textContent = 'REVERSE';
       gaugeFill.style.stroke = '#f43f5e';
     } else {
-      dirLabel.textContent = word === 'leftTurn' ? 'LEFT TURN' : 'RIGHT TURN';
+      dirLabel.textContent = 'DIFFERENTIAL';
       gaugeFill.style.stroke = '#38bdf8';
     }
 
-    sendRawCommand(word, force);
+    sendPacket(`M:${curL},${curR}`, force);
   }
+
+  // 每 350ms 發送一次心跳保活，防止移動期間觸發主板 1.2 秒失聯急煞
+  setInterval(() => {
+    if (isLinkReady() && (curL !== 0 || curR !== 0)) {
+      sendPacket(`M:${curL},${curR}`, true);
+    }
+  }, 350);
 
   function toggleCruise() {
     if (!isLinkReady()) return alert('請先按「藍牙直連」或「USB 串口」連線');
@@ -447,7 +477,7 @@
       cruiseBtn.classList.add('active');
       modeBadge.textContent = '● 自動巡航定速 (CRUISE)';
       modeBadge.className = 'badge cruise';
-      if (curL === 0 && curR === 0) setMotor(255, 255, true);
+      if (curL === 0 && curR === 0) setMotor(maxPwm, maxPwm, true);
       else setMotor(curL, curR, true);
     } else {
       cancelCruise(true);
@@ -467,7 +497,7 @@
     cancelCruise(false);
     resetKnobs();
     setMotor(0, 0, true);
-    setTimeout(() => sendRawCommand('stop', true), 120);
+    setTimeout(() => sendPacket('M:0,0', true), 90);
   }
 
   function switchMode(mode) {
@@ -485,6 +515,7 @@
     dualState.l = 0; dualState.r = 0;
   }
 
+  // 單搖桿（按動力上限比例無段混控）
   const singlePad = document.getElementById('singlePad');
   const singleKnob = document.getElementById('singleKnob');
   let singlePtr = null;
@@ -499,9 +530,9 @@
     singleKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
     const thr = -dy / R_SINGLE, str = dx / R_SINGLE;
-    let l = (thr + str) * 255, r = (thr - str) * 255;
-    const peak = Math.max(Math.abs(l), Math.abs(r), 255);
-    if (peak > 255) { l = (l / peak) * 255; r = (r / peak) * 255; }
+    let l = (thr + str) * maxPwm, r = (thr - str) * maxPwm;
+    const peak = Math.max(Math.abs(l), Math.abs(r), maxPwm);
+    if (peak > maxPwm) { l = (l / peak) * maxPwm; r = (r / peak) * maxPwm; }
     setMotor(l, r);
   }
 
@@ -522,6 +553,7 @@
   singlePad.addEventListener('pointerup', endSingle);
   singlePad.addEventListener('pointercancel', endSingle);
 
+  // 雙搖桿（左右履帶獨立無段差速）
   const dualState = { l: 0, r: 0, ptrL: null, ptrR: null };
   const R_TRACK = 68;
 
@@ -530,7 +562,7 @@
       const rect = trackEl.getBoundingClientRect();
       let dy = Math.max(-R_TRACK, Math.min(R_TRACK, clientY - (rect.top + rect.height / 2)));
       knobEl.style.transform = `translate(-50%, calc(-50% + ${dy}px))`;
-      dualState[side] = Math.round((-dy / R_TRACK) * 255);
+      dualState[side] = Math.round((-dy / R_TRACK) * maxPwm);
       setMotor(dualState.l, dualState.r);
     };
 
@@ -558,6 +590,7 @@
   bindTrack(document.getElementById('leftTrack'), document.getElementById('leftKnob'), 'l');
   bindTrack(document.getElementById('rightTrack'), document.getElementById('rightKnob'), 'r');
 
+  // 鍵盤控制（套用動力上限與差速混控）
   const keysDown = new Set();
   window.addEventListener('keydown', e => {
     if (document.activeElement === carNumInput) return;
@@ -573,11 +606,16 @@
     if (!isCruising) updateKeyboardDrive();
   });
   function updateKeyboardDrive() {
-    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) return setMotor(255, 255);
-    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) return setMotor(-255, -255);
-    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) return setMotor(-150, 150);
-    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) return setMotor(150, -150);
-    setMotor(0, 0, true);
+    let thr = 0, str = 0;
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) thr += 1;
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) thr -= 1;
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) str -= 0.75;
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) str += 0.75;
+    if (thr === 0 && str === 0) return setMotor(0, 0, true);
+    let l = (thr + str) * maxPwm, r = (thr - str) * maxPwm;
+    const peak = Math.max(Math.abs(l), Math.abs(r), maxPwm);
+    if (peak > maxPwm) { l = (l / peak) * maxPwm; r = (r / peak) * maxPwm; }
+    setMotor(l, r);
   }
 
   window.addEventListener('blur', () => { keysDown.clear(); if (!isCruising) emergencyStop(); });
