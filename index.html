@@ -424,6 +424,63 @@
     }
 
     .btn-stop:active { transform: scale(0.98); }
+
+    /* 平板直向適應（iPad / Android Tablet Portrait） */
+    @media (min-width: 600px) {
+      .cockpit {
+        max-width: 760px;
+        padding: 20px 24px calc(22px + env(safe-area-inset-bottom));
+        gap: 14px;
+      }
+      .conn-pill, .icon-btn { padding: 12px 16px; font-size: 15px; border-radius: 12px; }
+      .btn-primary, .btn-secondary, .btn-sync { padding: 13px 16px; font-size: 15px; }
+      .id-input { width: 88px; font-size: 18px; padding: 9px 10px; }
+      .telemetry-deck { padding: 16px 20px; border-radius: 14px; }
+      .speed-num { font-size: 44px; }
+      .speed-unit { font-size: 15px; }
+      .wheel-row { font-size: 14px; gap: 10px; }
+      .bar-track { height: 10px; border-radius: 5px; }
+      .wheel-val { width: 42px; }
+      .joy-single {
+        width: min(380px, 56vw, 44dvh);
+        height: min(380px, 56vw, 44dvh);
+      }
+      .knob { width: 104px; height: 104px; }
+      .btn-cruise, .btn-stop { padding: 20px 16px; font-size: 18px; border-radius: 14px; }
+    }
+
+    /* 平板橫向雙欄駕駛艙（iPad / Tablet Landscape） */
+    @media (min-width: 768px) and (orientation: landscape) {
+      .cockpit {
+        max-width: 1120px;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        grid-template-rows: auto auto auto 1fr auto;
+        grid-template-areas:
+          "top drive"
+          "drawer drive"
+          "tele drive"
+          "spacer drive"
+          "safety drive";
+        column-gap: 20px;
+        row-gap: 14px;
+      }
+      .top-strip { grid-area: top; }
+      .setup-drawer { grid-area: drawer; }
+      .telemetry-deck { grid-area: tele; }
+      .safety-rail { grid-area: safety; }
+      .drive-deck {
+        grid-area: drive;
+        height: 100%;
+        min-height: 0;
+        border-radius: 20px;
+      }
+      .joy-single {
+        width: min(380px, 72dvh, 42vw);
+        height: min(380px, 72dvh, 42vw);
+      }
+      .knob { width: 108px; height: 108px; }
+    }
   </style>
 </head>
 <body>
@@ -836,7 +893,7 @@
 
   function updateSingle(clientX, clientY) {
     const rect = singlePad.getBoundingClientRect();
-    const maxR = (rect.width / 2) - 40;
+    const maxR = (rect.width / 2) - (singleKnob.offsetWidth / 2) - 4;
     let dx = clientX - (rect.left + rect.width / 2);
     let dy = clientY - (rect.top + rect.height / 2);
     const dist = Math.hypot(dx, dy);
@@ -904,4 +961,5 @@
 </script>
 </body>
 </html>
+
 
