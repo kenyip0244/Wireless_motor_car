@@ -1,0 +1,19 @@
+﻿{
+  "name": "IW Agility 遙控駕駛艙",
+  "short_name": "IW 遙控車",
+  "description": "IW Agility 無段變速藍牙遙控駕駛艙",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111215",
+  "theme_color": "#111215",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

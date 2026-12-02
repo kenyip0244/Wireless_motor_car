@@ -550,6 +550,10 @@
 
     .btn-stop:active { transform: scale(0.98); }
   </style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111215" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 </head>
 <body>
   <main class="cockpit">
@@ -1077,7 +1081,13 @@
   }
 
   window.addEventListener('blur', () => { keysDown.clear(); if (!isCruising) emergencyStop(); });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW failed:', err));
+    });
+  }
 </script>
 </body>
 </html>
+
 
