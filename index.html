@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IW Agility USB 串口駕駛艙</title>
+  <title>IW Agility 藍牙／USB 駕駛艙</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
@@ -17,16 +17,17 @@
       border: 1px solid #1e293b; border-radius: 18px; padding: 14px 16px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
-    .usb-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    .conn-bar {
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;
       margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
     }
-    .usb-info { font-size: 12px; color: #94a3b8; font-weight: 700; }
     .btn-conn {
-      padding: 9px 16px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800;
+      padding: 10px 10px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800;
       background: #38bdf8; color: #090d16; cursor: pointer; transition: 0.15s;
     }
-    .btn-conn.connected { background: #ef4444; color: #fff; }
+    .btn-serial { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-conn.connected { background: #ef4444; color: #fff; border: none; }
+    .btn-conn:disabled { opacity: 0.45; cursor: not-allowed; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .badge {
       font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
@@ -117,13 +118,13 @@
 </head>
 <body>
   <div class="panel">
-    <div class="usb-bar">
-      <div class="usb-info">USB 串口直連 (57600 bps)</div>
-      <button class="btn-conn" id="connBtn" onclick="toggleSerial()">選擇 USB 連接埠</button>
+    <div class="conn-bar">
+      <button class="btn-conn" id="bleBtn" onclick="toggleBLE()">藍牙直連 (免設定)</button>
+      <button class="btn-conn btn-serial" id="serialBtn" onclick="toggleSerial()">USB 串口</button>
     </div>
 
     <div class="top-bar">
-      <div class="badge" id="modeBadge">● 未連接 USB</div>
+      <div class="badge" id="modeBadge">● 未連線</div>
       <div class="seg-ctrl">
         <button class="seg-btn active" id="tabSingle" onclick="switchMode('single')">單搖桿</button>
         <button class="seg-btn" id="tabDual" onclick="switchMode('dual')">雙搖桿</button>
@@ -156,7 +157,7 @@
 
     <div class="log-box">
       <span>指令：<strong id="txWord" style="color:#38bdf8;">-</strong></span>
-      <span>鍵盤支援：W A S D / 空白鍵急煞</span>
+      <span>鍵盤：W A S D / 空白鍵急煞</span>
     </div>
   </div>
 
@@ -189,12 +190,17 @@
   </div>
 
 <script>
+  // BLE 狀態
+  let bleDevice = null, bleChar = null;
+  // USB 串口狀態
   let port = null, writer = null;
+
   let curL = 0, curR = 0, lastWord = '';
   let isCruising = false;
   const encoder = new TextEncoder();
 
-  const connBtn = document.getElementById('connBtn');
+  const bleBtn = document.getElementById('bleBtn');
+  const serialBtn = document.getElementById('serialBtn');
   const modeBadge = document.getElementById('modeBadge');
   const vl = document.getElementById('vl');
   const vr = document.getElementById('vr');
@@ -204,17 +210,88 @@
   const cruiseBtn = document.getElementById('cruiseBtn');
   const txWord = document.getElementById('txWord');
 
+  // HC-04 / IW BT04 常見 BLE 透傳服務 UUID
+  const BLE_SERVICES = [
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fff0-0000-1000-8000-00805f9b34fb',
+    '0000ae00-0000-1000-8000-00805f9b34fb',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+  ];
+
+  function isLinkReady() { return !!(bleChar || writer); }
+
+  // 1. Web Bluetooth 直接掃描配對連線（不經 Windows 設定）
+  async function toggleBLE() {
+    if (!('bluetooth' in navigator)) {
+      return alert('此瀏覽器不支援 Web Bluetooth，請使用 Chrome / Brave / Edge 開啟！');
+    }
+    if (!bleDevice) {
+      try {
+        bleBtn.textContent = '搜尋藍牙中...';
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICES
+        });
+        bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
+        bleBtn.textContent = '連線中...';
+        const server = await bleDevice.gatt.connect();
+        const services = await server.getPrimaryServices();
+
+        // 自動尋找具備寫入權限的透傳特徵值 (Characteristic)
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const c of chars) {
+            if (c.properties.writeWithoutResponse || c.properties.write) {
+              bleChar = c;
+              break;
+            }
+          }
+          if (bleChar) break;
+        }
+
+        if (!bleChar) throw new Error('找不到藍牙寫入通道');
+
+        bleBtn.textContent = '斷開藍牙';
+        bleBtn.classList.add('connected');
+        serialBtn.disabled = true;
+        modeBadge.textContent = `● 藍牙已直連 (${bleDevice.name || 'IW BT04'})`;
+        modeBadge.className = 'badge online';
+        sendStockWord('stop', true);
+      } catch (e) {
+        onBLEDisconnected();
+        if (e.name !== 'NotFoundError') alert('藍牙連線失敗：' + e.message);
+      }
+    } else {
+      emergencyStop();
+      if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      onBLEDisconnected();
+    }
+  }
+
+  function onBLEDisconnected() {
+    bleDevice = null; bleChar = null;
+    bleBtn.textContent = '藍牙直連 (免設定)';
+    bleBtn.classList.remove('connected');
+    serialBtn.disabled = false;
+    if (!writer) {
+      modeBadge.textContent = '● 未連線';
+      modeBadge.className = 'badge';
+    }
+  }
+
+  // 2. USB 串口直連備用
   async function toggleSerial() {
     if (!('serial' in navigator)) {
-      return alert('請使用電腦版 Google Chrome 或 Edge 瀏覽器開啟此網頁！');
+      return alert('此瀏覽器不支援 Web Serial！');
     }
     if (!port) {
       try {
         port = await navigator.serial.requestPort();
         await port.open({ baudRate: 57600 });
         writer = port.writable.getWriter();
-        connBtn.textContent = '斷開 USB';
-        connBtn.classList.add('connected');
+        serialBtn.textContent = '斷開 USB';
+        serialBtn.classList.add('connected');
+        bleBtn.disabled = true;
         modeBadge.textContent = '● USB 已連線 (57600)';
         modeBadge.className = 'badge online';
         sendStockWord('stop', true);
@@ -232,10 +309,13 @@
       if (writer) { writer.releaseLock(); writer = null; }
       if (port) { await port.close(); port = null; }
     } catch (e) {}
-    connBtn.textContent = '選擇 USB 連接埠';
-    connBtn.classList.remove('connected');
-    modeBadge.textContent = '● 未連接 USB';
-    modeBadge.className = 'badge';
+    serialBtn.textContent = 'USB 串口';
+    serialBtn.classList.remove('connected');
+    bleBtn.disabled = false;
+    if (!bleChar) {
+      modeBadge.textContent = '● 未連線';
+      modeBadge.className = 'badge';
+    }
   }
 
   function mapToStockCommand(l, r) {
@@ -247,15 +327,21 @@
   }
 
   async function sendStockWord(word, force = false) {
-    if (!writer) return;
+    if (!isLinkReady()) return;
     if (!force && word === lastWord) return;
     lastWord = word;
     txWord.textContent = word;
+    const payload = encoder.encode(word);
     try {
-      // 原裝 .ino 使用 Serial.readString() 完全比對，不加換行符號
-      await writer.write(encoder.encode(word));
+      if (bleChar) {
+        if (bleChar.properties.writeWithoutResponse) await bleChar.writeValueWithoutResponse(payload);
+        else await bleChar.writeValue(payload);
+      } else if (writer) {
+        await writer.write(payload);
+      }
     } catch (e) {
-      await disconnectSerial();
+      if (bleChar) onBLEDisconnected();
+      else await disconnectSerial();
     }
   }
 
@@ -289,7 +375,7 @@
   }
 
   function toggleCruise() {
-    if (!writer) return alert('請先按右上角「選擇 USB 連接埠」連線');
+    if (!isLinkReady()) return alert('請先按「藍牙直連」或「USB 串口」連線');
     if (!isCruising) {
       isCruising = true;
       cruiseBtn.textContent = '巡航運作中 (ON)';
@@ -308,8 +394,8 @@
     isCruising = false;
     cruiseBtn.textContent = '自動巡航 (OFF)';
     cruiseBtn.classList.remove('active');
-    if (writer) {
-      modeBadge.textContent = '● USB 已連線 (57600)';
+    if (isLinkReady()) {
+      modeBadge.textContent = bleChar ? `● 藍牙已直連 (${bleDevice.name || 'IW BT04'})` : '● USB 已連線 (57600)';
       modeBadge.className = 'badge online';
     }
     if (stopMotors) setMotor(0, 0, true);
@@ -412,7 +498,7 @@
   bindTrack(document.getElementById('leftTrack'), document.getElementById('leftKnob'), 'l');
   bindTrack(document.getElementById('rightTrack'), document.getElementById('rightKnob'), 'r');
 
-  // 電腦鍵盤 WASD / 方向鍵快捷控制
+  // 鍵盤控制
   const keysDown = new Set();
   window.addEventListener('keydown', e => {
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
