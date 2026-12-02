@@ -2,230 +2,647 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IW Agility 無段變速駕駛艙</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IW Agility 遙控駕駛艙</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0; padding: 14px; background: #090d16; color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex; flex-direction: column; align-items: center; gap: 12px;
-      min-height: 100dvh; touch-action: manipulation;
+    :root {
+      --bg-chassis: #111215;
+      --bg-well: #181a1f;
+      --bg-elevated: #22252c;
+      --border-hairline: #2b2f38;
+      --text-primary: #f4f4f5;
+      --text-muted: #8a8f9e;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-crimson: #e11d48;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
-    .panel {
-      width: 100%; max-width: 440px; background: #131b2e;
-      border: 1px solid #1e293b; border-radius: 18px; padding: 14px 16px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    .conn-bar {
-      display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;
-      margin-bottom: 10px;
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-chassis);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      touch-action: manipulation;
     }
-    .id-bar {
-      display: flex; gap: 8px; align-items: center;
-      margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
+
+    .cockpit {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .id-lbl { font-size: 12px; color: #94a3b8; font-weight: 700; white-space: nowrap; }
+
+    /* 1. 頂部狀態列 */
+    .top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .conn-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .conn-pill:active { background: var(--bg-elevated); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .conn-pill.online { border-color: rgba(16, 185, 129, 0.4); }
+    .conn-pill.online .status-dot {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .conn-pill.cruise { border-color: rgba(245, 158, 11, 0.5); }
+    .conn-pill.cruise .status-dot {
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+    }
+
+    .conn-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chevron {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .conn-pill[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .icon-btn {
+      padding: 8px 12px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:active { background: var(--bg-elevated); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.ping-ready { border-color: rgba(245, 158, 11, 0.45); color: var(--accent-amber); }
+
+    /* 2. 可收合連線與車號抽屜 */
+    .setup-drawer {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .setup-drawer.collapsed { display: none; }
+
+    .drawer-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent-amber);
+      color: #111215;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      padding: 10px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .btn-primary.connected, .btn-secondary.connected {
+      background: var(--accent-crimson);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .id-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .id-row label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
     .id-input {
-      width: 68px; background: #090d16; border: 1px solid #334155; border-radius: 8px;
-      padding: 6px 8px; color: #38bdf8; font-size: 14px; font-weight: 800; text-align: center;
-      user-select: text; -webkit-user-select: text; outline: none;
+      width: 68px;
+      background: var(--bg-chassis);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 7px 8px;
+      color: var(--accent-amber);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
+      outline: none;
     }
-    .btn-sm {
-      padding: 7px 10px; border: none; border-radius: 8px; font-size: 12px; font-weight: 800;
-      cursor: pointer; transition: 0.15s; white-space: nowrap;
+
+    .id-input:focus { border-color: var(--accent-amber); }
+
+    .btn-sync {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent-emerald);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .btn-set { background: #22c55e; color: #090d16; }
-    .btn-ping { background: #f59e0b; color: #090d16; margin-left: auto; }
-    .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-conn {
-      padding: 10px 10px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800;
-      background: #38bdf8; color: #090d16; cursor: pointer; transition: 0.15s;
+
+    .btn-sync:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* 3. 緊湊儀表與動力上限列 */
+    .telemetry-deck {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    .btn-serial { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
-    .btn-conn.connected { background: #ef4444; color: #fff; border: none; }
-    .btn-conn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .badge {
-      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);
+
+    .tele-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .badge.online {
-      background: rgba(34, 197, 94, 0.15); color: #4ade80; border-color: rgba(34, 197, 94, 0.35);
+
+    .speed-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 96px;
     }
-    .badge.cruise {
-      background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.5);
+
+    .speed-num {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
     }
+
+    .speed-unit {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .wheel-bars {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wheel-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .wheel-lbl { color: var(--text-muted); width: 14px; }
+
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      background: var(--bg-chassis);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-amber);
+      border-radius: 3px;
+      transition: width 0.06s linear, background 0.15s;
+    }
+
+    .bar-fill.rev { background: var(--accent-crimson); }
+
+    .wheel-val {
+      width: 34px;
+      text-align: right;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tele-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .slider-meta strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
     .seg-ctrl {
-      display: flex; background: #090d16; border-radius: 10px; padding: 3px; border: 1px solid #1e293b;
+      display: flex;
+      background: var(--bg-chassis);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 2px;
+      flex-shrink: 0;
     }
+
     .seg-btn {
-      border: none; background: transparent; color: #94a3b8; font-size: 12px; font-weight: 700;
-      padding: 6px 10px; border-radius: 7px; cursor: pointer; transition: 0.15s;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
     }
-    .seg-btn.active { background: #38bdf8; color: #090d16; }
-    .dash-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .gauge-box { position: relative; width: 150px; height: 95px; display: flex; justify-content: center; }
-    .gauge-svg { width: 150px; height: 95px; overflow: visible; }
-    .gauge-bg { fill: none; stroke: #1e293b; stroke-width: 12; stroke-linecap: round; }
-    .gauge-fill {
-      fill: none; stroke: #38bdf8; stroke-width: 12; stroke-linecap: round;
-      stroke-dasharray: 188.5; stroke-dashoffset: 188.5; transition: stroke-dashoffset 0.08s linear, stroke 0.2s;
+
+    .seg-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
     }
-    .gauge-text { position: absolute; bottom: 4px; text-align: center; }
-    .gauge-val { font-size: 28px; font-weight: 800; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
-    .gauge-unit { font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 1px; }
-    .pwm-cols { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-    .pwm-item {
-      background: #090d16; border: 1px solid #1e293b; border-radius: 10px;
-      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;
+
+    /* 4. 駕駛核心區（佔據剩餘全部空間，專為拇指設計） */
+    .drive-deck {
+      flex: 1;
+      min-height: 220px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
-    .pwm-lbl { font-size: 12px; color: #94a3b8; font-weight: 600; }
-    .pwm-num { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
-    .slider-box {
-      margin-top: 10px; background: #090d16; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 12px;
+
+    .packet-tag {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
     }
-    .slider-top { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; font-weight: 700; margin-bottom: 6px; }
-    .slider-top span:last-child { color: #38bdf8; font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
-    .control-area { display: flex; justify-content: center; align-items: center; min-height: 225px; }
+
+    .dir-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
     .hidden { display: none !important; }
+
+    /* 單搖桿：機械十字準星 + 實體感旋鈕 */
     .joy-single {
-      position: relative; width: 220px; height: 220px; border-radius: 50%;
-      background: radial-gradient(circle, #090d16 40%, #131b2e 100%);
-      border: 2px solid #334155; touch-action: none;
+      position: relative;
+      width: min(240px, 62vw);
+      height: min(240px, 62vw);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(245, 158, 11, 0.04) 0%, transparent 65%),
+        var(--bg-chassis);
+      border: 2px solid var(--border-hairline);
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.65);
+      touch-action: none;
     }
+
     .joy-single::before, .joy-single::after {
-      content: ""; position: absolute; background: rgba(56, 189, 248, 0.12); pointer-events: none;
+      content: "";
+      position: absolute;
+      background: var(--border-hairline);
+      pointer-events: none;
     }
-    .joy-single::before { left: 50%; top: 12px; bottom: 12px; width: 1px; }
-    .joy-single::after { top: 50%; left: 12px; right: 12px; height: 1px; }
+    .joy-single::before { left: 50%; top: 18px; bottom: 18px; width: 1px; }
+    .joy-single::after { top: 50%; left: 18px; right: 18px; height: 1px; }
+
     .knob {
-      position: absolute; width: 68px; height: 68px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
-      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45);
-      left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
+      position: absolute;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
+      border: 3px solid #fef3c7;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.25);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
     }
-    .dual-wrap { width: 100%; display: flex; justify-content: space-around; align-items: center; gap: 16px; }
-    .track-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .track-title { font-size: 12px; font-weight: 700; color: #94a3b8; }
+
+    /* 雙搖桿：獨立左右油門槽 */
+    .dual-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 20px 16px 10px;
+    }
+
+    .track-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+      justify-content: center;
+    }
+
+    .track-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
     .joy-track {
-      position: relative; width: 84px; height: 205px; border-radius: 42px;
-      background: #090d16; border: 2px solid #334155; touch-action: none;
+      position: relative;
+      width: 88px;
+      height: min(215px, 90%);
+      border-radius: 44px;
+      background: var(--bg-chassis);
+      border: 2px solid var(--border-hairline);
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.65);
+      touch-action: none;
     }
+
     .joy-track::after {
-      content: ""; position: absolute; top: 50%; left: 10px; right: 10px; height: 2px;
-      background: rgba(148, 163, 184, 0.25); pointer-events: none;
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 14px;
+      right: 14px;
+      height: 2px;
+      background: var(--border-hairline);
+      pointer-events: none;
     }
+
     .track-knob {
-      position: absolute; width: 64px; height: 64px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
-      left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
+      border: 3px solid #fef3c7;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
     }
-    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .btn-act {
-      padding: 14px 10px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800;
-      cursor: pointer; transition: 0.15s;
+
+    /* 5. 底部非對稱安全列 */
+    .safety-rail {
+      display: grid;
+      grid-template-columns: 1fr 1.65fr;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    .btn-cruise { background: #1e293b; color: #fbbf24; border: 1px solid #f59e0b; }
-    .btn-cruise.active { background: #f59e0b; color: #090d16; box-shadow: 0 0 18px rgba(245, 158, 11, 0.45); }
-    .btn-stop { background: #ef4444; color: #fff; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); }
-    .btn-stop:active { transform: scale(0.97); }
-    .log-box {
-      margin-top: 10px; background: #090d16; border: 1px solid #1e293b; border-radius: 8px;
-      padding: 6px 10px; font-size: 11px; font-family: monospace; color: #64748b;
-      display: flex; justify-content: space-between;
+
+    .btn-cruise {
+      padding: 15px 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      background: var(--bg-well);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
     }
+
+    .btn-cruise.active {
+      background: var(--accent-amber);
+      border-color: var(--accent-amber);
+      color: #111215;
+    }
+
+    .btn-stop {
+      padding: 15px 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent-crimson);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-stop:active { transform: scale(0.98); }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <div class="conn-bar">
-      <button class="btn-conn" id="bleBtn" onclick="toggleBLE()">藍牙直連 (免設定)</button>
-      <button class="btn-conn btn-serial" id="serialBtn" onclick="toggleSerial()">USB 串口</button>
-    </div>
+  <main class="cockpit">
+    <!-- 1. 頂部精簡狀態列 -->
+    <header class="top-strip">
+      <button class="conn-pill" id="drawerToggle" aria-expanded="true" onclick="toggleDrawer()">
+        <span class="status-dot"></span>
+        <span class="conn-label" id="modeBadge">未連線 — 點擊配對</span>
+        <span class="chevron">▼</span>
+      </button>
+      <button class="icon-btn" id="pingBtn" onclick="pingCar()" disabled>尋車</button>
+    </header>
 
-    <div class="id-bar">
-      <span class="id-lbl">車身編號</span>
-      <input type="number" class="id-input" id="carNumInput" min="1" max="9999" placeholder="1" />
-      <button class="btn-sm btn-set" id="setIdBtn" onclick="applyCarNumber()" disabled>顯示於車身</button>
-      <button class="btn-sm btn-ping" id="pingBtn" onclick="pingCar()" disabled>閃燈尋車</button>
-    </div>
-
-    <div class="top-bar">
-      <div class="badge" id="modeBadge">● 未連線</div>
-      <div class="seg-ctrl">
-        <button class="seg-btn active" id="tabSingle" onclick="switchMode('single')">單搖桿</button>
-        <button class="seg-btn" id="tabDual" onclick="switchMode('dual')">雙搖桿</button>
+    <!-- 2. 可收合設定抽屜（連線後自動收起） -->
+    <section class="setup-drawer" id="setupDrawer">
+      <div class="drawer-row">
+        <button class="btn-primary" id="bleBtn" onclick="toggleBLE()">藍牙直連 (免設定)</button>
+        <button class="btn-secondary" id="serialBtn" onclick="toggleSerial()">USB 串口</button>
       </div>
-    </div>
+      <div class="id-row">
+        <label for="carNumInput">車身編號</label>
+        <input type="number" class="id-input" id="carNumInput" min="1" max="9999" placeholder="1" />
+        <button class="btn-sync" id="setIdBtn" onclick="applyCarNumber()" disabled>同步顯示於車身</button>
+      </div>
+    </section>
 
-    <div class="dash-wrap">
-      <div class="gauge-box">
-        <svg class="gauge-svg" viewBox="0 0 150 90">
-          <path class="gauge-bg" d="M 15 80 A 60 60 0 0 1 135 80" />
-          <path class="gauge-fill" id="gaugeFill" d="M 15 80 A 60 60 0 0 1 135 80" />
-        </svg>
-        <div class="gauge-text">
-          <div class="gauge-val" id="speedPct">0%</div>
-          <div class="gauge-unit" id="dirLabel">STOP</div>
+    <!-- 3. 即時遙測儀表與動力控制 -->
+    <section class="telemetry-deck">
+      <div class="tele-top">
+        <div class="speed-readout">
+          <span class="speed-num" id="speedPct">0</span>
+          <span class="speed-unit">%</span>
+        </div>
+        <div class="wheel-bars">
+          <div class="wheel-row">
+            <span class="wheel-lbl">L</span>
+            <div class="bar-track"><div class="bar-fill" id="barL"></div></div>
+            <span class="wheel-val" id="vl">0</span>
+          </div>
+          <div class="wheel-row">
+            <span class="wheel-lbl">R</span>
+            <div class="bar-track"><div class="bar-fill" id="barR"></div></div>
+            <span class="wheel-val" id="vr">0</span>
+          </div>
         </div>
       </div>
 
-      <div class="pwm-cols">
-        <div class="pwm-item">
-          <span class="pwm-lbl">左輪 (L)</span>
-          <span class="pwm-num" id="vl">0</span>
+      <div class="tele-controls">
+        <div class="slider-wrap">
+          <div class="slider-meta">
+            <span>動力上限</span>
+            <strong id="maxPwmText">220 / 255</strong>
+          </div>
+          <input type="range" id="maxPwmSlider" min="90" max="255" value="220" oninput="onSliderChange()" />
         </div>
-        <div class="pwm-item">
-          <span class="pwm-lbl">右輪 (R)</span>
-          <span class="pwm-num" id="vr">0</span>
+        <div class="seg-ctrl">
+          <button class="seg-btn active" id="tabSingle" onclick="switchMode('single')">單搖桿</button>
+          <button class="seg-btn" id="tabDual" onclick="switchMode('dual')">雙搖桿</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="slider-box">
-      <div class="slider-top">
-        <span>動力上限 / 巡航定速</span>
-        <span id="maxPwmText">220 / 255</span>
-      </div>
-      <input type="range" id="maxPwmSlider" min="90" max="255" value="220" oninput="onSliderChange()" />
-    </div>
+    <!-- 4. 主駕駛操控區 -->
+    <section class="drive-deck">
+      <span class="dir-tag" id="dirLabel">待機</span>
+      <span class="packet-tag" id="txWord">-</span>
 
-    <div class="log-box">
-      <span>封包：<strong id="txWord" style="color:#38bdf8;">-</strong></span>
-      <span>鍵盤：W A S D / 空白鍵急煞</span>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="control-area">
       <div class="joy-single" id="singlePad">
         <div class="knob" id="singleKnob"></div>
       </div>
 
       <div class="dual-wrap hidden" id="dualPad">
         <div class="track-col">
-          <div class="track-title">左輪推桿</div>
+          <span class="track-title">左輪</span>
           <div class="joy-track" id="leftTrack">
             <div class="track-knob" id="leftKnob"></div>
           </div>
         </div>
         <div class="track-col">
-          <div class="track-title">右輪推桿</div>
+          <span class="track-title">右輪</span>
           <div class="joy-track" id="rightTrack">
             <div class="track-knob" id="rightKnob"></div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="action-row">
-      <button class="btn-act btn-cruise" id="cruiseBtn" onclick="toggleCruise()">自動巡航 (OFF)</button>
-      <button class="btn-act btn-stop" onclick="emergencyStop()">緊急煞車 (STOP)</button>
-    </div>
-  </div>
+    <!-- 5. 底部非對稱安全列 -->
+    <footer class="safety-rail">
+      <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
+      <button class="btn-stop" onclick="emergencyStop()">緊急煞車</button>
+    </footer>
+  </main>
 
 <script>
   let bleDevice = null, bleChar = null;
@@ -236,6 +653,8 @@
   let lastTxTime = 0;
   const encoder = new TextEncoder();
 
+  const drawerToggle = document.getElementById('drawerToggle');
+  const setupDrawer = document.getElementById('setupDrawer');
   const bleBtn = document.getElementById('bleBtn');
   const serialBtn = document.getElementById('serialBtn');
   const carNumInput = document.getElementById('carNumInput');
@@ -244,7 +663,8 @@
   const modeBadge = document.getElementById('modeBadge');
   const vl = document.getElementById('vl');
   const vr = document.getElementById('vr');
-  const gaugeFill = document.getElementById('gaugeFill');
+  const barL = document.getElementById('barL');
+  const barR = document.getElementById('barR');
   const speedPct = document.getElementById('speedPct');
   const dirLabel = document.getElementById('dirLabel');
   const cruiseBtn = document.getElementById('cruiseBtn');
@@ -261,12 +681,19 @@
 
   function isLinkReady() { return !!(bleChar || writer); }
 
+  function setDrawerOpen(open) {
+    setupDrawer.classList.toggle('collapsed', !open);
+    drawerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function toggleDrawer() {
+    setDrawerOpen(setupDrawer.classList.contains('collapsed'));
+  }
+
   function onSliderChange() {
     maxPwm = parseInt(maxPwmSlider.value, 10);
     maxPwmText.textContent = `${maxPwm} / 255`;
-    if (isCruising) {
-      setMotor(maxPwm, maxPwm, true);
-    }
+    if (isCruising) setMotor(maxPwm, maxPwm, true);
   }
 
   function getSavedCarMap() {
@@ -280,13 +707,13 @@
 
   function updateOnlineBadge() {
     const savedNum = bleDevice ? getSavedCarMap()[bleDevice.id] : carNumInput.value;
-    const label = savedNum ? `${savedNum} 號車` : (bleDevice ? (bleDevice.name || 'HC-04BLE') : 'USB 57600');
-    modeBadge.textContent = `● 已連線 (${label})`;
-    modeBadge.className = 'badge online';
+    const label = savedNum ? `${savedNum} 號車` : (bleDevice ? (bleDevice.name || 'HC-04BLE') : 'USB 串口');
+    modeBadge.textContent = isCruising ? `巡航中 (${label})` : `已連線 (${label})`;
+    drawerToggle.className = isCruising ? 'conn-pill cruise' : 'conn-pill online';
   }
 
   async function toggleBLE() {
-    if (!('bluetooth' in navigator)) return alert('請使用 Chrome / Edge 開啟此網頁！');
+    if (!('bluetooth' in navigator)) return alert('請使用 Chrome 或 Edge 開啟此網頁。');
     if (!bleDevice) {
       try {
         bleBtn.textContent = '搜尋藍牙中...';
@@ -325,11 +752,13 @@
         serialBtn.disabled = true;
         setIdBtn.disabled = false;
         pingBtn.disabled = false;
+        pingBtn.classList.add('ping-ready');
 
         const savedNum = getSavedCarMap()[bleDevice.id];
         if (savedNum) {
           carNumInput.value = savedNum;
           await sendPacket(`ID:${savedNum}`, true);
+          setDrawerOpen(false); // 已有記憶車號，自動收起抽屜專注駕駛
         } else {
           await sendPacket('PING', true);
         }
@@ -353,13 +782,15 @@
     if (!writer) {
       setIdBtn.disabled = true;
       pingBtn.disabled = true;
-      modeBadge.textContent = '● 未連線';
-      modeBadge.className = 'badge';
+      pingBtn.classList.remove('ping-ready');
+      modeBadge.textContent = '未連線 — 點擊配對';
+      drawerToggle.className = 'conn-pill';
+      setDrawerOpen(true);
     }
   }
 
   async function toggleSerial() {
-    if (!('serial' in navigator)) return alert('此瀏覽器不支援 Web Serial！');
+    if (!('serial' in navigator)) return alert('此瀏覽器不支援 USB 串口。');
     if (!port) {
       try {
         port = await navigator.serial.requestPort();
@@ -370,8 +801,10 @@
         bleBtn.disabled = true;
         setIdBtn.disabled = false;
         pingBtn.disabled = false;
+        pingBtn.classList.add('ping-ready');
         updateOnlineBadge();
         sendPacket('M:0,0', true);
+        setDrawerOpen(false);
       } catch (e) { port = null; writer = null; }
     } else {
       await disconnectSerial();
@@ -390,8 +823,10 @@
     if (!bleChar) {
       setIdBtn.disabled = true;
       pingBtn.disabled = true;
-      modeBadge.textContent = '● 未連線';
-      modeBadge.className = 'badge';
+      pingBtn.classList.remove('ping-ready');
+      modeBadge.textContent = '未連線 — 點擊配對';
+      drawerToggle.className = 'conn-pill';
+      setDrawerOpen(true);
     }
   }
 
@@ -401,6 +836,7 @@
     if (bleDevice) saveCarMap(bleDevice.id, num);
     updateOnlineBadge();
     await sendPacket(`ID:${num}`, true);
+    setDrawerOpen(false);
   }
 
   async function pingCar() {
@@ -410,7 +846,6 @@
   async function sendPacket(cmd, force = false) {
     if (!isLinkReady()) return;
     const now = Date.now();
-    // 50ms 節流防止 BLE 封包塞車，急煞或指定指令強制即時發送
     if (!force && (cmd === lastSentPacket || (now - lastTxTime < 50))) return;
 
     lastSentPacket = cmd;
@@ -434,35 +869,31 @@
     return Math.abs(val) < 25 ? 0 : Math.round(val);
   }
 
+  function updateBar(el, val) {
+    const pct = Math.min(Math.abs(val) / 255 * 100, 100);
+    el.style.width = pct.toFixed(1) + '%';
+    el.classList.toggle('rev', val < 0);
+  }
+
   function setMotor(l, r, force = false) {
     curL = applyDeadzone(l);
     curR = applyDeadzone(r);
     vl.textContent = curL;
     vr.textContent = curR;
+    updateBar(barL, curL);
+    updateBar(barR, curR);
 
     const peak = Math.max(Math.abs(curL), Math.abs(curR));
-    const ratio = Math.min(peak / 255, 1);
-    speedPct.textContent = Math.round(ratio * 100) + '%';
-    gaugeFill.style.strokeDashoffset = (188.5 * (1 - ratio)).toFixed(1);
+    speedPct.textContent = Math.round(Math.min(peak / 255, 1) * 100);
 
-    if (curL === 0 && curR === 0) {
-      dirLabel.textContent = 'STOP';
-      gaugeFill.style.stroke = '#38bdf8';
-    } else if (curL > 0 && curR > 0) {
-      dirLabel.textContent = isCruising ? 'CRUISE' : 'FORWARD';
-      gaugeFill.style.stroke = isCruising ? '#f59e0b' : '#22c55e';
-    } else if (curL < 0 && curR < 0) {
-      dirLabel.textContent = 'REVERSE';
-      gaugeFill.style.stroke = '#f43f5e';
-    } else {
-      dirLabel.textContent = 'DIFFERENTIAL';
-      gaugeFill.style.stroke = '#38bdf8';
-    }
+    if (curL === 0 && curR === 0) dirLabel.textContent = '待機';
+    else if (curL > 0 && curR > 0) dirLabel.textContent = isCruising ? '定速巡航' : '前進';
+    else if (curL < 0 && curR < 0) dirLabel.textContent = '倒車';
+    else dirLabel.textContent = '差速轉向';
 
     sendPacket(`M:${curL},${curR}`, force);
   }
 
-  // 每 350ms 發送一次心跳保活，防止移動期間觸發主板 1.2 秒失聯急煞
   setInterval(() => {
     if (isLinkReady() && (curL !== 0 || curR !== 0)) {
       sendPacket(`M:${curL},${curR}`, true);
@@ -470,13 +901,12 @@
   }, 350);
 
   function toggleCruise() {
-    if (!isLinkReady()) return alert('請先按「藍牙直連」或「USB 串口」連線');
+    if (!isLinkReady()) return setDrawerOpen(true);
     if (!isCruising) {
       isCruising = true;
-      cruiseBtn.textContent = '巡航運作中 (ON)';
+      cruiseBtn.textContent = '巡航中';
       cruiseBtn.classList.add('active');
-      modeBadge.textContent = '● 自動巡航定速 (CRUISE)';
-      modeBadge.className = 'badge cruise';
+      updateOnlineBadge();
       if (curL === 0 && curR === 0) setMotor(maxPwm, maxPwm, true);
       else setMotor(curL, curR, true);
     } else {
@@ -487,7 +917,7 @@
   function cancelCruise(stopMotors = false) {
     if (!isCruising) return;
     isCruising = false;
-    cruiseBtn.textContent = '自動巡航 (OFF)';
+    cruiseBtn.textContent = '定速巡航';
     cruiseBtn.classList.remove('active');
     if (isLinkReady()) updateOnlineBadge();
     if (stopMotors) setMotor(0, 0, true);
@@ -515,21 +945,20 @@
     dualState.l = 0; dualState.r = 0;
   }
 
-  // 單搖桿（按動力上限比例無段混控）
   const singlePad = document.getElementById('singlePad');
   const singleKnob = document.getElementById('singleKnob');
   let singlePtr = null;
-  const R_SINGLE = 74;
 
   function updateSingle(clientX, clientY) {
     const rect = singlePad.getBoundingClientRect();
+    const maxR = (rect.width / 2) - 38;
     let dx = clientX - (rect.left + rect.width / 2);
     let dy = clientY - (rect.top + rect.height / 2);
     const dist = Math.hypot(dx, dy);
-    if (dist > R_SINGLE) { dx = (dx / dist) * R_SINGLE; dy = (dy / dist) * R_SINGLE; }
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
     singleKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
-    const thr = -dy / R_SINGLE, str = dx / R_SINGLE;
+    const thr = -dy / maxR, str = dx / maxR;
     let l = (thr + str) * maxPwm, r = (thr - str) * maxPwm;
     const peak = Math.max(Math.abs(l), Math.abs(r), maxPwm);
     if (peak > maxPwm) { l = (l / peak) * maxPwm; r = (r / peak) * maxPwm; }
@@ -553,16 +982,15 @@
   singlePad.addEventListener('pointerup', endSingle);
   singlePad.addEventListener('pointercancel', endSingle);
 
-  // 雙搖桿（左右履帶獨立無段差速）
   const dualState = { l: 0, r: 0, ptrL: null, ptrR: null };
-  const R_TRACK = 68;
 
   function bindTrack(trackEl, knobEl, side) {
     const update = clientY => {
       const rect = trackEl.getBoundingClientRect();
-      let dy = Math.max(-R_TRACK, Math.min(R_TRACK, clientY - (rect.top + rect.height / 2)));
+      const maxR = (rect.height / 2) - 36;
+      let dy = Math.max(-maxR, Math.min(maxR, clientY - (rect.top + rect.height / 2)));
       knobEl.style.transform = `translate(-50%, calc(-50% + ${dy}px))`;
-      dualState[side] = Math.round((-dy / R_TRACK) * maxPwm);
+      dualState[side] = Math.round((-dy / maxR) * maxPwm);
       setMotor(dualState.l, dualState.r);
     };
 
@@ -590,7 +1018,6 @@
   bindTrack(document.getElementById('leftTrack'), document.getElementById('leftKnob'), 'l');
   bindTrack(document.getElementById('rightTrack'), document.getElementById('rightKnob'), 'r');
 
-  // 鍵盤控制（套用動力上限與差速混控）
   const keysDown = new Set();
   window.addEventListener('keydown', e => {
     if (document.activeElement === carNumInput) return;
