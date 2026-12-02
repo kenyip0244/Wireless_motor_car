@@ -651,6 +651,8 @@
   let maxPwm = 220;
   let isCruising = false;
   let lastTxTime = 0;
+  let isBleWriting = false;
+  let userDisconnected = false;
   const encoder = new TextEncoder();
 
   const drawerToggle = document.getElementById('drawerToggle');
@@ -769,13 +771,39 @@
       }
     } else {
       emergencyStop();
-      if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      if (bleDevice.gatt.connected) userDisconnected = true; bleDevice.gatt.disconnect();
       onBLEDisconnected();
     }
   }
 
-  function onBLEDisconnected() {
-    bleDevice = null; bleChar = null;
+  async function onBLEDisconnected() {
+    const prevDev = bleDevice;
+    bleChar = null;
+    isBleWriting = false;
+    // 若非手動按「斷開藍牙」，自動嘗試靜默重連 3 次
+    if (prevDev && !userDisconnected) {
+      modeBadge.textContent = '訊號波動，自動重連中...';
+      for (let i = 1; i <= 3; i++) {
+        try {
+          await new Promise(r => setTimeout(r, 300));
+          const server = await prevDev.gatt.connect();
+          const services = await server.getPrimaryServices();
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            for (const c of chars) {
+              if (c.properties.writeWithoutResponse || c.properties.write) { bleChar = c; break; }
+            }
+            if (bleChar) break;
+          }
+          if (bleChar) {
+            updateOnlineBadge();
+            return;
+          }
+        } catch (err) {}
+      }
+    }
+    bleDevice = null;
+    userDisconnected = false;
     bleBtn.textContent = '藍牙直連 (免設定)';
     bleBtn.classList.remove('connected');
     serialBtn.disabled = false;
@@ -846,7 +874,8 @@
   async function sendPacket(cmd, force = false) {
     if (!isLinkReady()) return;
     const now = Date.now();
-    if (!force && (cmd === lastSentPacket || (now - lastTxTime < 50))) return;
+    if (!force && (cmd === lastSentPacket || (now - lastTxTime < 85))) return;
+    if (bleChar && isBleWriting && !force) return;
 
     lastSentPacket = cmd;
     lastTxTime = now;
@@ -854,14 +883,16 @@
     const payload = encoder.encode(cmd + '\n');
     try {
       if (bleChar) {
+        isBleWriting = true;
         if (bleChar.properties.writeWithoutResponse) await bleChar.writeValueWithoutResponse(payload);
         else await bleChar.writeValue(payload);
+        isBleWriting = false;
       } else if (writer) {
         await writer.write(payload);
       }
     } catch (e) {
-      if (bleChar) onBLEDisconnected();
-      else await disconnectSerial();
+      isBleWriting = false;
+      console.warn('BLE packet skipped:', e);
     }
   }
 
@@ -1049,3 +1080,4 @@
 </script>
 </body>
 </html>
+
