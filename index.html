@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IW Agility 遙控駕駛艙</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111215" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
@@ -229,15 +233,12 @@
 
     .btn-sync:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* 3. 緊湊儀表與動力上限列 */
+    /* 3. 精簡遙測儀表列 */
     .telemetry-deck {
       background: var(--bg-well);
       border: 1px solid var(--border-hairline);
       border-radius: 12px;
       padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
       flex-shrink: 0;
     }
 
@@ -294,7 +295,6 @@
       background: var(--bg-chassis);
       border-radius: 3px;
       overflow: hidden;
-      position: relative;
     }
 
     .bar-fill {
@@ -314,76 +314,15 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .tele-controls {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border-hairline);
-    }
-
-    .slider-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .slider-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .slider-meta strong {
-      font-family: var(--font-mono);
-      color: var(--text-primary);
-    }
-
-    input[type="range"] {
-      width: 100%;
-      margin: 0;
-      accent-color: var(--accent-amber);
-      cursor: pointer;
-    }
-
-    .seg-ctrl {
-      display: flex;
-      background: var(--bg-chassis);
-      border: 1px solid var(--border-hairline);
-      border-radius: 8px;
-      padding: 2px;
-      flex-shrink: 0;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .seg-btn.active {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-    }
-
-    /* 4. 駕駛核心區（佔據剩餘全部空間，專為拇指設計） */
+    /* 4. 單搖桿主駕駛操控區 */
     .drive-deck {
       flex: 1;
-      min-height: 220px;
+      min-height: 240px;
       background: var(--bg-well);
       border: 1px solid var(--border-hairline);
       border-radius: 16px;
       position: relative;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
@@ -409,13 +348,10 @@
       pointer-events: none;
     }
 
-    .hidden { display: none !important; }
-
-    /* 單搖桿：機械十字準星 + 實體感旋鈕 */
     .joy-single {
       position: relative;
-      width: min(240px, 62vw);
-      height: min(240px, 62vw);
+      width: min(260px, 68vw);
+      height: min(260px, 68vw);
       border-radius: 50%;
       background:
         radial-gradient(circle, rgba(245, 158, 11, 0.04) 0%, transparent 65%),
@@ -436,73 +372,12 @@
 
     .knob {
       position: absolute;
-      width: 74px;
-      height: 74px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
       border: 3px solid #fef3c7;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.25);
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    /* 雙搖桿：獨立左右油門槽 */
-    .dual-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      justify-content: space-evenly;
-      align-items: center;
-      padding: 20px 16px 10px;
-    }
-
-    .track-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      height: 100%;
-      justify-content: center;
-    }
-
-    .track-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .joy-track {
-      position: relative;
-      width: 88px;
-      height: min(215px, 90%);
-      border-radius: 44px;
-      background: var(--bg-chassis);
-      border: 2px solid var(--border-hairline);
-      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.65);
-      touch-action: none;
-    }
-
-    .joy-track::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 14px;
-      right: 14px;
-      height: 2px;
-      background: var(--border-hairline);
-      pointer-events: none;
-    }
-
-    .track-knob {
-      position: absolute;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
-      border: 3px solid #fef3c7;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
@@ -550,14 +425,9 @@
 
     .btn-stop:active { transform: scale(0.98); }
   </style>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#111215" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 </head>
 <body>
   <main class="cockpit">
-    <!-- 1. 頂部精簡狀態列 -->
     <header class="top-strip">
       <button class="conn-pill" id="drawerToggle" aria-expanded="true" onclick="toggleDrawer()">
         <span class="status-dot"></span>
@@ -567,7 +437,6 @@
       <button class="icon-btn" id="pingBtn" onclick="pingCar()" disabled>尋車</button>
     </header>
 
-    <!-- 2. 可收合設定抽屜（連線後自動收起） -->
     <section class="setup-drawer" id="setupDrawer">
       <div class="drawer-row">
         <button class="btn-primary" id="bleBtn" onclick="toggleBLE()">藍牙直連 (免設定)</button>
@@ -580,7 +449,6 @@
       </div>
     </section>
 
-    <!-- 3. 即時遙測儀表與動力控制 -->
     <section class="telemetry-deck">
       <div class="tele-top">
         <div class="speed-readout">
@@ -600,48 +468,16 @@
           </div>
         </div>
       </div>
-
-      <div class="tele-controls">
-        <div class="slider-wrap">
-          <div class="slider-meta">
-            <span>動力上限</span>
-            <strong id="maxPwmText">220 / 255</strong>
-          </div>
-          <input type="range" id="maxPwmSlider" min="90" max="255" value="220" oninput="onSliderChange()" />
-        </div>
-        <div class="seg-ctrl">
-          <button class="seg-btn active" id="tabSingle" onclick="switchMode('single')">單搖桿</button>
-          <button class="seg-btn" id="tabDual" onclick="switchMode('dual')">雙搖桿</button>
-        </div>
-      </div>
     </section>
 
-    <!-- 4. 主駕駛操控區 -->
     <section class="drive-deck">
       <span class="dir-tag" id="dirLabel">待機</span>
       <span class="packet-tag" id="txWord">-</span>
-
       <div class="joy-single" id="singlePad">
         <div class="knob" id="singleKnob"></div>
       </div>
-
-      <div class="dual-wrap hidden" id="dualPad">
-        <div class="track-col">
-          <span class="track-title">左輪</span>
-          <div class="joy-track" id="leftTrack">
-            <div class="track-knob" id="leftKnob"></div>
-          </div>
-        </div>
-        <div class="track-col">
-          <span class="track-title">右輪</span>
-          <div class="joy-track" id="rightTrack">
-            <div class="track-knob" id="rightKnob"></div>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- 5. 底部非對稱安全列 -->
     <footer class="safety-rail">
       <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
       <button class="btn-stop" onclick="emergencyStop()">緊急煞車</button>
@@ -649,10 +485,10 @@
   </main>
 
 <script>
+  const MAX_PWM = 220; // 固定預設動力上限
   let bleDevice = null, bleChar = null;
   let port = null, writer = null;
   let curL = 0, curR = 0, lastSentPacket = '';
-  let maxPwm = 220;
   let isCruising = false;
   let lastTxTime = 0;
   let isBleWriting = false;
@@ -675,8 +511,6 @@
   const dirLabel = document.getElementById('dirLabel');
   const cruiseBtn = document.getElementById('cruiseBtn');
   const txWord = document.getElementById('txWord');
-  const maxPwmSlider = document.getElementById('maxPwmSlider');
-  const maxPwmText = document.getElementById('maxPwmText');
 
   const BLE_SERVICES = [
     '0000ffe0-0000-1000-8000-00805f9b34fb',
@@ -694,12 +528,6 @@
 
   function toggleDrawer() {
     setDrawerOpen(setupDrawer.classList.contains('collapsed'));
-  }
-
-  function onSliderChange() {
-    maxPwm = parseInt(maxPwmSlider.value, 10);
-    maxPwmText.textContent = `${maxPwm} / 255`;
-    if (isCruising) setMotor(maxPwm, maxPwm, true);
   }
 
   function getSavedCarMap() {
@@ -722,6 +550,7 @@
     if (!('bluetooth' in navigator)) return alert('請使用 Chrome 或 Edge 開啟此網頁。');
     if (!bleDevice) {
       try {
+        userDisconnected = false;
         bleBtn.textContent = '搜尋藍牙中...';
         bleDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
@@ -764,7 +593,7 @@
         if (savedNum) {
           carNumInput.value = savedNum;
           await sendPacket(`ID:${savedNum}`, true);
-          setDrawerOpen(false); // 已有記憶車號，自動收起抽屜專注駕駛
+          setDrawerOpen(false);
         } else {
           await sendPacket('PING', true);
         }
@@ -775,7 +604,8 @@
       }
     } else {
       emergencyStop();
-      if (bleDevice.gatt.connected) userDisconnected = true; bleDevice.gatt.disconnect();
+      userDisconnected = true;
+      if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
       onBLEDisconnected();
     }
   }
@@ -784,7 +614,6 @@
     const prevDev = bleDevice;
     bleChar = null;
     isBleWriting = false;
-    // 若非手動按「斷開藍牙」，自動嘗試靜默重連 3 次
     if (prevDev && !userDisconnected) {
       modeBadge.textContent = '訊號波動，自動重連中...';
       for (let i = 1; i <= 3; i++) {
@@ -919,7 +748,7 @@
     updateBar(barR, curR);
 
     const peak = Math.max(Math.abs(curL), Math.abs(curR));
-    speedPct.textContent = Math.round(Math.min(peak / 255, 1) * 100);
+    speedPct.textContent = Math.round(Math.min(peak / MAX_PWM, 1) * 100);
 
     if (curL === 0 && curR === 0) dirLabel.textContent = '待機';
     else if (curL > 0 && curR > 0) dirLabel.textContent = isCruising ? '定速巡航' : '前進';
@@ -942,7 +771,7 @@
       cruiseBtn.textContent = '巡航中';
       cruiseBtn.classList.add('active');
       updateOnlineBadge();
-      if (curL === 0 && curR === 0) setMotor(maxPwm, maxPwm, true);
+      if (curL === 0 && curR === 0) setMotor(MAX_PWM, MAX_PWM, true);
       else setMotor(curL, curR, true);
     } else {
       cancelCruise(true);
@@ -960,24 +789,9 @@
 
   function emergencyStop() {
     cancelCruise(false);
-    resetKnobs();
+    document.getElementById('singleKnob').style.transform = 'translate(-50%, -50%)';
     setMotor(0, 0, true);
     setTimeout(() => sendPacket('M:0,0', true), 90);
-  }
-
-  function switchMode(mode) {
-    emergencyStop();
-    document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
-    document.getElementById('tabDual').classList.toggle('active', mode === 'dual');
-    document.getElementById('singlePad').classList.toggle('hidden', mode !== 'single');
-    document.getElementById('dualPad').classList.toggle('hidden', mode !== 'dual');
-  }
-
-  function resetKnobs() {
-    document.getElementById('singleKnob').style.transform = 'translate(-50%, -50%)';
-    document.getElementById('leftKnob').style.transform = 'translate(-50%, -50%)';
-    document.getElementById('rightKnob').style.transform = 'translate(-50%, -50%)';
-    dualState.l = 0; dualState.r = 0;
   }
 
   const singlePad = document.getElementById('singlePad');
@@ -986,7 +800,7 @@
 
   function updateSingle(clientX, clientY) {
     const rect = singlePad.getBoundingClientRect();
-    const maxR = (rect.width / 2) - 38;
+    const maxR = (rect.width / 2) - 40;
     let dx = clientX - (rect.left + rect.width / 2);
     let dy = clientY - (rect.top + rect.height / 2);
     const dist = Math.hypot(dx, dy);
@@ -994,9 +808,9 @@
     singleKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
     const thr = -dy / maxR, str = dx / maxR;
-    let l = (thr + str) * maxPwm, r = (thr - str) * maxPwm;
-    const peak = Math.max(Math.abs(l), Math.abs(r), maxPwm);
-    if (peak > maxPwm) { l = (l / peak) * maxPwm; r = (r / peak) * maxPwm; }
+    let l = (thr + str) * MAX_PWM, r = (thr - str) * MAX_PWM;
+    const peak = Math.max(Math.abs(l), Math.abs(r), MAX_PWM);
+    if (peak > MAX_PWM) { l = (l / peak) * MAX_PWM; r = (r / peak) * MAX_PWM; }
     setMotor(l, r);
   }
 
@@ -1016,42 +830,6 @@
   };
   singlePad.addEventListener('pointerup', endSingle);
   singlePad.addEventListener('pointercancel', endSingle);
-
-  const dualState = { l: 0, r: 0, ptrL: null, ptrR: null };
-
-  function bindTrack(trackEl, knobEl, side) {
-    const update = clientY => {
-      const rect = trackEl.getBoundingClientRect();
-      const maxR = (rect.height / 2) - 36;
-      let dy = Math.max(-maxR, Math.min(maxR, clientY - (rect.top + rect.height / 2)));
-      knobEl.style.transform = `translate(-50%, calc(-50% + ${dy}px))`;
-      dualState[side] = Math.round((-dy / maxR) * maxPwm);
-      setMotor(dualState.l, dualState.r);
-    };
-
-    trackEl.addEventListener('pointerdown', e => {
-      cancelCruise(false);
-      if (side === 'l') dualState.ptrL = e.pointerId; else dualState.ptrR = e.pointerId;
-      trackEl.setPointerCapture(e.pointerId);
-      update(e.clientY);
-    });
-    trackEl.addEventListener('pointermove', e => {
-      if (e.pointerId === (side === 'l' ? dualState.ptrL : dualState.ptrR)) update(e.clientY);
-    });
-    const release = e => {
-      if (e.pointerId === (side === 'l' ? dualState.ptrL : dualState.ptrR)) {
-        if (side === 'l') dualState.ptrL = null; else dualState.ptrR = null;
-        knobEl.style.transform = 'translate(-50%, -50%)';
-        dualState[side] = 0;
-        if (!isCruising) setMotor(dualState.l, dualState.r, true);
-      }
-    };
-    trackEl.addEventListener('pointerup', release);
-    trackEl.addEventListener('pointercancel', release);
-  }
-
-  bindTrack(document.getElementById('leftTrack'), document.getElementById('leftKnob'), 'l');
-  bindTrack(document.getElementById('rightTrack'), document.getElementById('rightKnob'), 'r');
 
   const keysDown = new Set();
   window.addEventListener('keydown', e => {
@@ -1074,13 +852,14 @@
     if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) str -= 0.75;
     if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) str += 0.75;
     if (thr === 0 && str === 0) return setMotor(0, 0, true);
-    let l = (thr + str) * maxPwm, r = (thr - str) * maxPwm;
-    const peak = Math.max(Math.abs(l), Math.abs(r), maxPwm);
-    if (peak > maxPwm) { l = (l / peak) * maxPwm; r = (r / peak) * maxPwm; }
+    let l = (thr + str) * MAX_PWM, r = (thr - str) * MAX_PWM;
+    const peak = Math.max(Math.abs(l), Math.abs(r), MAX_PWM);
+    if (peak > MAX_PWM) { l = (l / peak) * MAX_PWM; r = (r / peak) * MAX_PWM; }
     setMotor(l, r);
   }
 
   window.addEventListener('blur', () => { keysDown.clear(); if (!isCruising) emergencyStop(); });
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW failed:', err));
@@ -1089,5 +868,3 @@
 </script>
 </body>
 </html>
-
-
