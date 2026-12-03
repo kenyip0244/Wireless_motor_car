@@ -31,6 +31,8 @@
       box-sizing: border-box;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
     }
 
     html, body {
@@ -426,7 +428,7 @@
     /* 5. 底部三鍵操控安全列 */
     .safety-rail {
       display: grid;
-      grid-template-columns: 1fr 1fr 1.35fr;
+      grid-template-columns: 1fr 1.55fr;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -450,15 +452,22 @@
     }
 
     .btn-boost {
-      padding: 15px 6px;
-      border: 1px solid rgba(6, 182, 212, 0.5);
-      border-radius: 12px;
+      width: 100%;
+      padding: 14px 12px;
+      border: 1.5px solid rgba(6, 182, 212, 0.55);
+      border-radius: 14px;
       background: rgba(6, 182, 212, 0.12);
       color: var(--accent-cyan);
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
+      letter-spacing: 0.5px;
       cursor: pointer;
       touch-action: none;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       transition: background 0.12s, box-shadow 0.12s, transform 0.1s;
     }
 
@@ -519,7 +528,7 @@
           "top drive"
           "drawer drive"
           "tele drive"
-          "spacer drive"
+          "boost drive"
           "safety drive";
         column-gap: 20px;
         row-gap: 14px;
@@ -527,6 +536,7 @@
       .top-strip { grid-area: top; }
       .setup-drawer { grid-area: drawer; }
       .telemetry-deck { grid-area: tele; }
+      .btn-boost { grid-area: boost; height: 100%; min-height: 92px; font-size: 20px; border-radius: 16px; }
       .safety-rail { grid-area: safety; }
       .drive-deck {
         grid-area: drive;
@@ -596,9 +606,10 @@
       </div>
     </section>
 
+    <button class="btn-boost" id="boostBtn" type="button">⚡ 按住氮氣加速</button>
+
     <footer class="safety-rail">
       <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
-      <button class="btn-boost" id="boostBtn">⚡ 氮氣</button>
       <button class="btn-stop" onclick="emergencyStop()">緊急煞車</button>
     </footer>
   </main>
@@ -980,6 +991,10 @@
   const endBoost = () => setBoost(false);
   boostBtn.addEventListener('pointerup', endBoost);
   boostBtn.addEventListener('pointercancel', endBoost);
+  boostBtn.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('contextmenu', e => {
+    if (e.target.closest('button, .joy-single')) e.preventDefault();
+  });
 
   function toggleCruise() {
     if (!isLinkReady()) return setDrawerOpen(true);
@@ -1160,3 +1175,4 @@
 </script>
 </body>
 </html>
+
