@@ -22,6 +22,7 @@
       --accent-amber: #f59e0b;
       --accent-emerald: #10b981;
       --accent-crimson: #e11d48;
+      --accent-cyan: #06b6d4;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
@@ -118,6 +119,20 @@
     .conn-pill[aria-expanded="true"] .chevron {
       transform: rotate(180deg);
     }
+
+    .gp-badge {
+      display: none;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: 10px;
+      color: var(--accent-cyan);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .gp-badge.connected { display: inline-flex; }
 
     .icon-btn {
       padding: 8px 12px;
@@ -240,6 +255,12 @@
       border-radius: 12px;
       padding: 12px 14px;
       flex-shrink: 0;
+      transition: border-color 0.15s;
+    }
+
+    .telemetry-deck.boosting {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.25);
     }
 
     .tele-top {
@@ -265,6 +286,8 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-primary);
     }
+
+    .telemetry-deck.boosting .speed-num { color: var(--accent-cyan); }
 
     .speed-unit {
       font-size: 12px;
@@ -305,6 +328,7 @@
       transition: width 0.06s linear, background 0.15s;
     }
 
+    .bar-fill.boost { background: var(--accent-cyan); }
     .bar-fill.rev { background: var(--accent-crimson); }
 
     .wheel-val {
@@ -326,6 +350,12 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .drive-deck.boosting {
+      border-color: var(--accent-cyan);
+      box-shadow: inset 0 0 28px rgba(6, 182, 212, 0.18);
     }
 
     .packet-tag {
@@ -347,6 +377,8 @@
       color: var(--text-muted);
       pointer-events: none;
     }
+
+    .drive-deck.boosting .dir-tag { color: var(--accent-cyan); }
 
     .joy-single {
       position: relative;
@@ -382,18 +414,25 @@
       top: 50%;
       transform: translate(-50%, -50%);
       pointer-events: none;
+      transition: background 0.12s, box-shadow 0.12s;
     }
 
-    /* 5. 底部非對稱安全列 */
+    .drive-deck.boosting .knob {
+      background: radial-gradient(circle at 35% 30%, #67e8f9, #0891b2);
+      border-color: #cffafe;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65), 0 0 24px rgba(6, 182, 212, 0.55);
+    }
+
+    /* 5. 底部三鍵操控安全列 */
     .safety-rail {
       display: grid;
-      grid-template-columns: 1fr 1.65fr;
-      gap: 10px;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 8px;
       flex-shrink: 0;
     }
 
     .btn-cruise {
-      padding: 15px 10px;
+      padding: 15px 6px;
       border: 1px solid var(--border-hairline);
       border-radius: 12px;
       background: var(--bg-well);
@@ -410,13 +449,33 @@
       color: #111215;
     }
 
+    .btn-boost {
+      padding: 15px 6px;
+      border: 1px solid rgba(6, 182, 212, 0.5);
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-cyan);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.12s, box-shadow 0.12s, transform 0.1s;
+    }
+
+    .btn-boost.active {
+      background: var(--accent-cyan);
+      color: #082f49;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.55);
+      transform: scale(0.97);
+    }
+
     .btn-stop {
-      padding: 15px 12px;
+      padding: 15px 10px;
       border: none;
       border-radius: 12px;
       background: var(--accent-crimson);
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.5px;
       cursor: pointer;
@@ -432,7 +491,7 @@
         padding: 20px 24px calc(22px + env(safe-area-inset-bottom));
         gap: 14px;
       }
-      .conn-pill, .icon-btn { padding: 12px 16px; font-size: 15px; border-radius: 12px; }
+      .conn-pill, .icon-btn, .gp-badge { padding: 12px 16px; font-size: 15px; border-radius: 12px; }
       .btn-primary, .btn-secondary, .btn-sync { padding: 13px 16px; font-size: 15px; }
       .id-input { width: 88px; font-size: 18px; padding: 9px 10px; }
       .telemetry-deck { padding: 16px 20px; border-radius: 14px; }
@@ -446,7 +505,7 @@
         height: min(380px, 56vw, 44dvh);
       }
       .knob { width: 104px; height: 104px; }
-      .btn-cruise, .btn-stop { padding: 20px 16px; font-size: 18px; border-radius: 14px; }
+      .btn-cruise, .btn-boost, .btn-stop { padding: 20px 10px; font-size: 17px; border-radius: 14px; }
     }
 
     /* 平板橫向雙欄駕駛艙（iPad / Tablet Landscape） */
@@ -454,7 +513,7 @@
       .cockpit {
         max-width: 1120px;
         display: grid;
-        grid-template-columns: 360px 1fr;
+        grid-template-columns: 380px 1fr;
         grid-template-rows: auto auto auto 1fr auto;
         grid-template-areas:
           "top drive"
@@ -480,6 +539,7 @@
         height: min(380px, 72dvh, 42vw);
       }
       .knob { width: 108px; height: 108px; }
+      .btn-cruise, .btn-boost, .btn-stop { padding: 18px 8px; font-size: 15px; }
     }
   </style>
 </head>
@@ -491,6 +551,7 @@
         <span class="conn-label" id="modeBadge">未連線 — 點擊配對</span>
         <span class="chevron">▼</span>
       </button>
+      <span class="gp-badge" id="gpBadge">🎮 手掣</span>
       <button class="icon-btn" id="pingBtn" onclick="pingCar()" disabled>尋車</button>
     </header>
 
@@ -506,7 +567,7 @@
       </div>
     </section>
 
-    <section class="telemetry-deck">
+    <section class="telemetry-deck" id="teleDeck">
       <div class="tele-top">
         <div class="speed-readout">
           <span class="speed-num" id="speedPct">0</span>
@@ -527,7 +588,7 @@
       </div>
     </section>
 
-    <section class="drive-deck">
+    <section class="drive-deck" id="driveDeck">
       <span class="dir-tag" id="dirLabel">待機</span>
       <span class="packet-tag" id="txWord">-</span>
       <div class="joy-single" id="singlePad">
@@ -537,16 +598,20 @@
 
     <footer class="safety-rail">
       <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
+      <button class="btn-boost" id="boostBtn">⚡ 氮氣</button>
       <button class="btn-stop" onclick="emergencyStop()">緊急煞車</button>
     </footer>
   </main>
 
 <script>
-  const MAX_PWM = 220; // 固定預設動力上限
+  const BASE_PWM = 220;
+  const BOOST_PWM = 255;
   let bleDevice = null, bleChar = null;
   let port = null, writer = null;
   let curL = 0, curR = 0, lastSentPacket = '';
   let isCruising = false;
+  let isBoosting = false;
+  let lastThr = 0, lastStr = 0;
   let lastTxTime = 0;
   let isBleWriting = false;
   let userDisconnected = false;
@@ -560,6 +625,9 @@
   const setIdBtn = document.getElementById('setIdBtn');
   const pingBtn = document.getElementById('pingBtn');
   const modeBadge = document.getElementById('modeBadge');
+  const gpBadge = document.getElementById('gpBadge');
+  const teleDeck = document.getElementById('teleDeck');
+  const driveDeck = document.getElementById('driveDeck');
   const vl = document.getElementById('vl');
   const vr = document.getElementById('vr');
   const barL = document.getElementById('barL');
@@ -567,6 +635,7 @@
   const speedPct = document.getElementById('speedPct');
   const dirLabel = document.getElementById('dirLabel');
   const cruiseBtn = document.getElementById('cruiseBtn');
+  const boostBtn = document.getElementById('boostBtn');
   const txWord = document.getElementById('txWord');
 
   const BLE_SERVICES = [
@@ -576,6 +645,14 @@
     '49535343-fe7d-4ae5-8fa9-9fafd205e455'
   ];
 
+  // 手機震動回饋（支援 Android Chrome）
+  function haptic(pattern) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(pattern); } catch (e) {}
+    }
+  }
+
+  function activeMaxPwm() { return isBoosting ? BOOST_PWM : BASE_PWM; }
   function isLinkReady() { return !!(bleChar || writer); }
 
   function setDrawerOpen(open) {
@@ -604,102 +681,101 @@
   }
 
   async function connectGatt(dev, maxAttempts = 3) {
-      let services = null;
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        try {
-          bleBtn.textContent = maxAttempts > 1 ? `連線中 (${attempt}/${maxAttempts})...` : '自動重連 HC-04BLE...';
-          const server = await Promise.race([
-            dev.gatt.connect(),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-          ]);
-          await new Promise(r => setTimeout(r, 350));
-          if (!dev.gatt.connected) throw new Error('GATT dropped');
-          services = await server.getPrimaryServices();
-          break;
-        } catch (err) {
-          if (attempt === maxAttempts) throw err;
-          await new Promise(r => setTimeout(r, 400));
-        }
+    let services = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        bleBtn.textContent = maxAttempts > 1 ? `連線中 (${attempt}/${maxAttempts})...` : '自動重連 HC-04BLE...';
+        const server = await Promise.race([
+          dev.gatt.connect(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+        ]);
+        await new Promise(r => setTimeout(r, 350));
+        if (!dev.gatt.connected) throw new Error('GATT dropped');
+        services = await server.getPrimaryServices();
+        break;
+      } catch (err) {
+        if (attempt === maxAttempts) throw err;
+        await new Promise(r => setTimeout(r, 400));
       }
-
-      let writeChar = null;
-      for (const svc of services) {
-        const chars = await svc.getCharacteristics();
-        for (const c of chars) {
-          if (c.properties.writeWithoutResponse || c.properties.write) { writeChar = c; break; }
-        }
-        if (writeChar) break;
-      }
-      if (!writeChar) throw new Error('找不到藍牙寫入通道');
-      return writeChar;
     }
 
-    async function finishBLEConnect(dev, writeChar) {
-      bleDevice = dev;
-      bleChar = writeChar;
-      bleDevice.removeEventListener('gattserverdisconnected', onBLEDisconnected);
-      bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
-
-      bleBtn.textContent = '斷開藍牙';
-      bleBtn.classList.add('connected');
-      serialBtn.disabled = true;
-      setIdBtn.disabled = false;
-      pingBtn.disabled = false;
-      pingBtn.classList.add('ping-ready');
-
-      const savedNum = getSavedCarMap()[bleDevice.id];
-      if (savedNum) {
-        carNumInput.value = savedNum;
-        await sendPacket(`ID:${savedNum}`, true);
-        setDrawerOpen(false);
-      } else {
-        await sendPacket('PING', true);
+    let writeChar = null;
+    for (const svc of services) {
+      const chars = await svc.getCharacteristics();
+      for (const c of chars) {
+        if (c.properties.writeWithoutResponse || c.properties.write) { writeChar = c; break; }
       }
-      updateOnlineBadge();
+      if (writeChar) break;
     }
+    if (!writeChar) throw new Error('找不到藍牙寫入通道');
+    return writeChar;
+  }
 
-    async function toggleBLE() {
-      if (!('bluetooth' in navigator)) return alert('請使用 Chrome 或 Edge 開啟此網頁。');
-      if (!bleDevice) {
-        try {
-          userDisconnected = false;
+  async function finishBLEConnect(dev, writeChar) {
+    bleDevice = dev;
+    bleChar = writeChar;
+    bleDevice.removeEventListener('gattserverdisconnected', onBLEDisconnected);
+    bleDevice.addEventListener('gattserverdisconnected', onBLEDisconnected);
 
-          // 1. 優先嘗試免彈窗自動直連已授權的 HC-04BLE
-          if (typeof navigator.bluetooth.getDevices === 'function') {
-            try {
-              const known = await navigator.bluetooth.getDevices();
-              const target = known.find(d => d.name && (d.name === 'HC-04BLE' || d.name.startsWith('HC-04')));
-              if (target) {
-                const writeChar = await connectGatt(target, 1);
-                await finishBLEConnect(target, writeChar);
-                return;
-              }
-            } catch (autoErr) {
-              console.warn('Auto-connect skipped, opening filtered picker:', autoErr);
+    bleBtn.textContent = '斷開藍牙';
+    bleBtn.classList.add('connected');
+    serialBtn.disabled = true;
+    setIdBtn.disabled = false;
+    pingBtn.disabled = false;
+    pingBtn.classList.add('ping-ready');
+    haptic([40, 50, 40]);
+
+    const savedNum = getSavedCarMap()[bleDevice.id];
+    if (savedNum) {
+      carNumInput.value = savedNum;
+      await sendPacket(`ID:${savedNum}`, true);
+      setDrawerOpen(false);
+    } else {
+      await sendPacket('PING', true);
+    }
+    updateOnlineBadge();
+  }
+
+  async function toggleBLE() {
+    if (!('bluetooth' in navigator)) return alert('請使用 Android Chrome、電腦 Chrome/Edge，或 iPad Bluefy 開啟此網頁。');
+    if (!bleDevice) {
+      try {
+        userDisconnected = false;
+
+        if (typeof navigator.bluetooth.getDevices === 'function') {
+          try {
+            const known = await navigator.bluetooth.getDevices();
+            const target = known.find(d => d.name && (d.name === 'HC-04BLE' || d.name.startsWith('HC-04')));
+            if (target) {
+              const writeChar = await connectGatt(target, 1);
+              await finishBLEConnect(target, writeChar);
+              return;
             }
+          } catch (autoErr) {
+            console.warn('Auto-connect skipped:', autoErr);
           }
-
-          // 2. 彈出已過濾清單（只顯示 HC-04BLE / HC-04 / IW 裝置）
-          bleBtn.textContent = '搜尋 HC-04BLE...';
-          const picked = await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: BLE_SERVICES
-          });
-          const writeChar = await connectGatt(picked, 3);
-          await finishBLEConnect(picked, writeChar);
-        } catch (e) {
-          onBLEDisconnected();
-          if (e.name !== 'NotFoundError') alert('藍牙連線失敗：' + e.message);
         }
-      } else {
-        emergencyStop();
-        userDisconnected = true;
-        if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
-        onBLEDisconnected();
-      }
-    }
 
-    async function onBLEDisconnected() {
+        bleBtn.textContent = '搜尋藍牙中...';
+        const picked = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICES
+        });
+        const writeChar = await connectGatt(picked, 3);
+        await finishBLEConnect(picked, writeChar);
+      } catch (e) {
+        onBLEDisconnected();
+        if (e.name !== 'NotFoundError') alert('藍牙連線失敗：' + e.message);
+      }
+    } else {
+      emergencyStop();
+      userDisconnected = true;
+      if (bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      onBLEDisconnected();
+    }
+  }
+
+  async function onBLEDisconnected() {
     const prevDev = bleDevice;
     bleChar = null;
     isBleWriting = false;
@@ -752,6 +828,7 @@
         setIdBtn.disabled = false;
         pingBtn.disabled = false;
         pingBtn.classList.add('ping-ready');
+        haptic([40, 50, 40]);
         updateOnlineBadge();
         sendPacket('M:0,0', true);
         setDrawerOpen(false);
@@ -783,6 +860,7 @@
   async function applyCarNumber() {
     const num = parseInt(carNumInput.value, 10);
     if (!num || num < 1 || num > 9999) return alert('請輸入 1 至 9999 的車身編號');
+    haptic(25);
     if (bleDevice) saveCarMap(bleDevice.id, num);
     updateOnlineBadge();
     await sendPacket(`ID:${num}`, true);
@@ -790,6 +868,7 @@
   }
 
   async function pingCar() {
+    haptic([20, 40, 20]);
     await sendPacket('PING', true);
   }
 
@@ -826,6 +905,7 @@
     const pct = Math.min(Math.abs(val) / 255 * 100, 100);
     el.style.width = pct.toFixed(1) + '%';
     el.classList.toggle('rev', val < 0);
+    el.classList.toggle('boost', isBoosting && val > 0);
   }
 
   function setMotor(l, r, force = false) {
@@ -837,14 +917,26 @@
     updateBar(barR, curR);
 
     const peak = Math.max(Math.abs(curL), Math.abs(curR));
-    speedPct.textContent = Math.round(Math.min(peak / MAX_PWM, 1) * 100);
+    speedPct.textContent = Math.round(Math.min(peak / BASE_PWM, 1.16) * 100);
 
     if (curL === 0 && curR === 0) dirLabel.textContent = '待機';
+    else if (isBoosting) dirLabel.textContent = '⚡ 氮氣加速';
     else if (curL > 0 && curR > 0) dirLabel.textContent = isCruising ? '定速巡航' : '前進';
     else if (curL < 0 && curR < 0) dirLabel.textContent = '倒車';
     else dirLabel.textContent = '差速轉向';
 
     sendPacket(`M:${curL},${curR}`, force);
+  }
+
+  function driveFromAxes(thr, str, force = false) {
+    lastThr = thr;
+    lastStr = str;
+    const maxP = activeMaxPwm();
+    let l = (thr + str) * maxP;
+    let r = (thr - str) * maxP;
+    const peak = Math.max(Math.abs(l), Math.abs(r), maxP);
+    if (peak > maxP) { l = (l / peak) * maxP; r = (r / peak) * maxP; }
+    setMotor(l, r, force);
   }
 
   setInterval(() => {
@@ -853,14 +945,51 @@
     }
   }, 350);
 
+  // 一鍵氮氣加速（按住爆發至 255 PWM）
+  function setBoost(active) {
+    if (isBoosting === active) return;
+    isBoosting = active;
+    boostBtn.classList.toggle('active', active);
+    teleDeck.classList.toggle('boosting', active);
+    driveDeck.classList.toggle('boosting', active);
+    if (active) {
+      haptic([30, 30, 60]);
+      if (lastThr !== 0 || lastStr !== 0) {
+        driveFromAxes(lastThr, lastStr, true);
+      } else if (isCruising) {
+        setMotor(BOOST_PWM, BOOST_PWM, true);
+      } else {
+        setMotor(BOOST_PWM, BOOST_PWM, true);
+      }
+    } else {
+      if (lastThr !== 0 || lastStr !== 0) {
+        driveFromAxes(lastThr, lastStr, true);
+      } else if (isCruising) {
+        setMotor(BASE_PWM, BASE_PWM, true);
+      } else {
+        setMotor(0, 0, true);
+      }
+    }
+  }
+
+  boostBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    boostBtn.setPointerCapture(e.pointerId);
+    setBoost(true);
+  });
+  const endBoost = () => setBoost(false);
+  boostBtn.addEventListener('pointerup', endBoost);
+  boostBtn.addEventListener('pointercancel', endBoost);
+
   function toggleCruise() {
     if (!isLinkReady()) return setDrawerOpen(true);
+    haptic(25);
     if (!isCruising) {
       isCruising = true;
       cruiseBtn.textContent = '巡航中';
       cruiseBtn.classList.add('active');
       updateOnlineBadge();
-      if (curL === 0 && curR === 0) setMotor(MAX_PWM, MAX_PWM, true);
+      if (curL === 0 && curR === 0) setMotor(activeMaxPwm(), activeMaxPwm(), true);
       else setMotor(curL, curR, true);
     } else {
       cancelCruise(true);
@@ -877,12 +1006,19 @@
   }
 
   function emergencyStop() {
+    haptic([60, 40, 90]);
+    isBoosting = false;
+    boostBtn.classList.remove('active');
+    teleDeck.classList.remove('boosting');
+    driveDeck.classList.remove('boosting');
     cancelCruise(false);
+    lastThr = 0; lastStr = 0;
     document.getElementById('singleKnob').style.transform = 'translate(-50%, -50%)';
     setMotor(0, 0, true);
     setTimeout(() => sendPacket('M:0,0', true), 90);
   }
 
+  // 觸控單搖桿
   const singlePad = document.getElementById('singlePad');
   const singleKnob = document.getElementById('singleKnob');
   let singlePtr = null;
@@ -895,12 +1031,7 @@
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
     singleKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-
-    const thr = -dy / maxR, str = dx / maxR;
-    let l = (thr + str) * MAX_PWM, r = (thr - str) * MAX_PWM;
-    const peak = Math.max(Math.abs(l), Math.abs(r), MAX_PWM);
-    if (peak > MAX_PWM) { l = (l / peak) * MAX_PWM; r = (r / peak) * MAX_PWM; }
-    setMotor(l, r);
+    driveFromAxes(-dy / maxR, dx / maxR);
   }
 
   singlePad.addEventListener('pointerdown', e => {
@@ -913,24 +1044,28 @@
   const endSingle = e => {
     if (e.pointerId === singlePtr) {
       singlePtr = null;
+      lastThr = 0; lastStr = 0;
       singleKnob.style.transform = 'translate(-50%, -50%)';
-      if (!isCruising) setMotor(0, 0, true);
+      if (!isCruising && !isBoosting) setMotor(0, 0, true);
     }
   };
   singlePad.addEventListener('pointerup', endSingle);
   singlePad.addEventListener('pointercancel', endSingle);
 
+  // 鍵盤控制（WASD / 方向鍵 + Shift 氮氣 + Space 急煞）
   const keysDown = new Set();
   window.addEventListener('keydown', e => {
     if (document.activeElement === carNumInput) return;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space') return emergencyStop();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return setBoost(true);
     if (keysDown.has(e.code)) return;
     keysDown.add(e.code);
     cancelCruise(false);
     updateKeyboardDrive();
   });
   window.addEventListener('keyup', e => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return setBoost(false);
     keysDown.delete(e.code);
     if (!isCruising) updateKeyboardDrive();
   });
@@ -940,14 +1075,82 @@
     if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) thr -= 1;
     if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) str -= 0.75;
     if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) str += 0.75;
-    if (thr === 0 && str === 0) return setMotor(0, 0, true);
-    let l = (thr + str) * MAX_PWM, r = (thr - str) * MAX_PWM;
-    const peak = Math.max(Math.abs(l), Math.abs(r), MAX_PWM);
-    if (peak > MAX_PWM) { l = (l / peak) * MAX_PWM; r = (r / peak) * MAX_PWM; }
-    setMotor(l, r);
+    if (thr === 0 && str === 0) {
+      lastThr = 0; lastStr = 0;
+      if (!isBoosting) setMotor(0, 0, true);
+      return;
+    }
+    driveFromAxes(thr, str);
   }
 
-  window.addEventListener('blur', () => { keysDown.clear(); if (!isCruising) emergencyStop(); });
+  // 實體手掣支援（Gamepad API）
+  let gpIndex = null;
+  let gpPrevBtns = {};
+  let gpActiveDriving = false;
+
+  window.addEventListener('gamepadconnected', e => {
+    gpIndex = e.gamepad.index;
+    gpBadge.classList.add('connected');
+    haptic([30, 40, 30]);
+  });
+  window.addEventListener('gamepaddisconnected', e => {
+    if (gpIndex === e.gamepad.index) {
+      gpIndex = null;
+      gpBadge.classList.remove('connected');
+      if (gpActiveDriving) { gpActiveDriving = false; emergencyStop(); }
+    }
+  });
+
+  function pollGamepad() {
+    if (gpIndex !== null) {
+      const gp = navigator.getGamepads()[gpIndex];
+      if (gp) {
+        const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+        const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
+
+        // 按鍵邊緣觸發：B 急煞、X 巡航、Y 尋車
+        if (b(1) && !gpPrevBtns[1]) emergencyStop();
+        if (b(2) && !gpPrevBtns[2]) toggleCruise();
+        if (b(3) && !gpPrevBtns[3]) pingCar();
+
+        // 按住 A(0) 或 RB(5) 觸發氮氣加速
+        const gpBoost = b(0) || b(5);
+        if (gpBoost !== !!gpPrevBtns.boost) setBoost(gpBoost);
+
+        gpPrevBtns[1] = b(1);
+        gpPrevBtns[2] = b(2);
+        gpPrevBtns[3] = b(3);
+        gpPrevBtns.boost = gpBoost;
+
+        // 搖桿與板機軸向計算（支援左搖桿直推，亦支援 RT 油門 / LT 倒車）
+        const stickX = Math.abs(gp.axes[0] || 0) > 0.12 ? gp.axes[0] : 0;
+        const stickY = Math.abs(gp.axes[1] || 0) > 0.12 ? -(gp.axes[1]) : 0;
+        const triggerThr = val(7) - val(6);
+        const thr = Math.abs(triggerThr) > 0.08 ? triggerThr : stickY;
+        const str = stickX;
+
+        if (singlePtr === null && keysDown.size === 0) {
+          if (Math.abs(thr) > 0.08 || Math.abs(str) > 0.08) {
+            gpActiveDriving = true;
+            cancelCruise(false);
+            const rect = singlePad.getBoundingClientRect();
+            const maxR = (rect.width / 2) - (singleKnob.offsetWidth / 2) - 4;
+            singleKnob.style.transform = `translate(calc(-50% + ${str * maxR}px), calc(-50% + ${-thr * maxR}px))`;
+            driveFromAxes(thr, str);
+          } else if (gpActiveDriving) {
+            gpActiveDriving = false;
+            lastThr = 0; lastStr = 0;
+            singleKnob.style.transform = 'translate(-50%, -50%)';
+            if (!isCruising && !isBoosting) setMotor(0, 0, true);
+          }
+        }
+      }
+    }
+    requestAnimationFrame(pollGamepad);
+  }
+  requestAnimationFrame(pollGamepad);
+
+  window.addEventListener('blur', () => { keysDown.clear(); setBoost(false); if (!isCruising) emergencyStop(); });
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -957,6 +1160,3 @@
 </script>
 </body>
 </html>
-
-
-
