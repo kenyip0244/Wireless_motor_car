@@ -682,11 +682,7 @@
           // 2. 彈出已過濾清單（只顯示 HC-04BLE / HC-04 / IW 裝置）
           bleBtn.textContent = '搜尋 HC-04BLE...';
           const picked = await navigator.bluetooth.requestDevice({
-            filters: [
-              { name: 'HC-04BLE' },
-              { namePrefix: 'HC-04' },
-              { namePrefix: 'IW' }
-            ],
+            acceptAllDevices: true,
             optionalServices: BLE_SERVICES
           });
           const writeChar = await connectGatt(picked, 3);
@@ -961,5 +957,6 @@
 </script>
 </body>
 </html>
+
 
 
