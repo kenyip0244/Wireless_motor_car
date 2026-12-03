@@ -551,6 +551,37 @@
       .knob { width: 108px; height: 108px; }
       .btn-cruise, .btn-boost, .btn-stop { padding: 18px 8px; font-size: 15px; }
     }
+    .btn-boost {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-boost.cooldown {
+      border-color: var(--border-hairline);
+      background: var(--bg-well);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+    .boost-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      background: rgba(6, 182, 212, 0.22);
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+    .btn-boost.active .boost-fill {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .btn-boost.cooldown .boost-fill {
+      background: rgba(138, 143, 158, 0.16);
+    }
+    .boost-text {
+      position: relative;
+      z-index: 1;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -606,7 +637,7 @@
       </div>
     </section>
 
-    <button class="btn-boost" id="boostBtn" type="button">⚡ 按住氮氣加速</button>
+    <button class="btn-boost" id="boostBtn" type="button"><span class="boost-fill" id="boostFill"></span><span class="boost-text" id="boostText">⚡ 按住氮氣加速 (3.0s)</span></button>
 
     <footer class="safety-rail">
       <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
@@ -956,32 +987,83 @@
     }
   }, 350);
 
-  // 一鍵氮氣加速（按住爆發至 255 PWM）
+  // 一鍵氮氣加速（最長 3.0 秒倒數 + 5.0 秒冷卻回充）
+  const BOOST_MAX_MS = 3000;
+  const BOOST_COOL_MS = 5000;
+  const boostFill = document.getElementById('boostFill');
+  const boostText = document.getElementById('boostText');
+  let boostEnergy = 1.0;       // 1.0 = 滿電 (3.0s), 0.0 = 耗盡
+  let boostCooldown = false;   // true = 冷卻鎖定中
+  let lastBoostTick = performance.now();
+
+  function stopBoostOutput() {
+    isBoosting = false;
+    boostBtn.classList.remove('active');
+    teleDeck.classList.remove('boosting');
+    driveDeck.classList.remove('boosting');
+    if (lastThr !== 0 || lastStr !== 0) {
+      driveFromAxes(lastThr, lastStr, true);
+    } else if (isCruising) {
+      setMotor(BASE_PWM, BASE_PWM, true);
+    } else {
+      setMotor(0, 0, true);
+    }
+  }
+
   function setBoost(active) {
-    if (isBoosting === active) return;
-    isBoosting = active;
-    boostBtn.classList.toggle('active', active);
-    teleDeck.classList.toggle('boosting', active);
-    driveDeck.classList.toggle('boosting', active);
     if (active) {
+      if (isBoosting || boostCooldown || boostEnergy <= 0.05) return;
+      isBoosting = true;
+      boostBtn.classList.add('active');
+      teleDeck.classList.add('boosting');
+      driveDeck.classList.add('boosting');
       haptic([30, 30, 60]);
       if (lastThr !== 0 || lastStr !== 0) {
         driveFromAxes(lastThr, lastStr, true);
-      } else if (isCruising) {
-        setMotor(BOOST_PWM, BOOST_PWM, true);
       } else {
         setMotor(BOOST_PWM, BOOST_PWM, true);
       }
     } else {
-      if (lastThr !== 0 || lastStr !== 0) {
-        driveFromAxes(lastThr, lastStr, true);
-      } else if (isCruising) {
-        setMotor(BASE_PWM, BASE_PWM, true);
-      } else {
-        setMotor(0, 0, true);
+      if (!isBoosting) return;
+      if (boostEnergy < 0.99) {
+        boostCooldown = true;
+        boostBtn.classList.add('cooldown');
       }
+      stopBoostOutput();
     }
   }
+
+  function tickBoost(now) {
+    const dt = Math.min(now - lastBoostTick, 100);
+    lastBoostTick = now;
+
+    if (isBoosting) {
+      boostEnergy = Math.max(0, boostEnergy - dt / BOOST_MAX_MS);
+      const secLeft = (boostEnergy * BOOST_MAX_MS / 1000).toFixed(1);
+      boostFill.style.width = (boostEnergy * 100).toFixed(1) + '%';
+      boostText.textContent = `⚡ 加速中 ${secLeft}s`;
+      if (boostEnergy <= 0) {
+        boostCooldown = true;
+        boostBtn.classList.add('cooldown');
+        haptic([40, 30, 40]);
+        stopBoostOutput();
+      }
+    } else if (boostCooldown) {
+      boostEnergy = Math.min(1, boostEnergy + dt / BOOST_COOL_MS);
+      const secCool = ((1 - boostEnergy) * BOOST_COOL_MS / 1000).toFixed(1);
+      boostFill.style.width = (boostEnergy * 100).toFixed(1) + '%';
+      boostText.textContent = `冷卻中 ${secCool}s`;
+      if (boostEnergy >= 1) {
+        boostCooldown = false;
+        boostBtn.classList.remove('cooldown');
+        boostFill.style.width = '100%';
+        boostText.textContent = '⚡ 按住氮氣加速 (3.0s)';
+        haptic(20);
+      }
+    }
+    requestAnimationFrame(tickBoost);
+  }
+  requestAnimationFrame(tickBoost);
 
   boostBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -1175,4 +1257,5 @@
 </script>
 </body>
 </html>
+
 
