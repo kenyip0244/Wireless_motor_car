@@ -30,9 +30,9 @@
     * {
       box-sizing: border-box;
       user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-touch-callout: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -97,12 +97,6 @@
     .conn-pill.online .status-dot {
       background: var(--accent-emerald);
       box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
-    }
-
-    .conn-pill.cruise { border-color: rgba(245, 158, 11, 0.5); }
-    .conn-pill.cruise .status-dot {
-      background: var(--accent-amber);
-      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
     }
 
     .conn-label {
@@ -343,7 +337,7 @@
     /* 4. 單搖桿主駕駛操控區 */
     .drive-deck {
       flex: 1;
-      min-height: 240px;
+      min-height: 220px;
       background: var(--bg-well);
       border: 1px solid var(--border-hairline);
       border-radius: 16px;
@@ -425,35 +419,12 @@
       box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65), 0 0 24px rgba(6, 182, 212, 0.55);
     }
 
-    /* 5. 底部三鍵操控安全列 */
-    .safety-rail {
-      display: grid;
-      grid-template-columns: 1fr 1.55fr;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .btn-cruise {
-      padding: 15px 6px;
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
-      background: var(--bg-well);
-      color: var(--text-primary);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .btn-cruise.active {
-      background: var(--accent-amber);
-      border-color: var(--accent-amber);
-      color: #111215;
-    }
-
+    /* 5. 氮氣加速與緊急煞車 */
     .btn-boost {
+      position: relative;
+      overflow: hidden;
       width: 100%;
-      padding: 14px 12px;
+      padding: 15px 12px;
       border: 1.5px solid rgba(6, 182, 212, 0.55);
       border-radius: 14px;
       background: rgba(6, 182, 212, 0.12);
@@ -475,18 +446,51 @@
       background: var(--accent-cyan);
       color: #082f49;
       box-shadow: 0 0 18px rgba(6, 182, 212, 0.55);
-      transform: scale(0.97);
+      transform: scale(0.98);
+    }
+
+    .btn-boost.cooldown {
+      border-color: var(--border-hairline);
+      background: var(--bg-well);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .boost-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      background: rgba(6, 182, 212, 0.22);
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+
+    .btn-boost.active .boost-fill { background: rgba(255, 255, 255, 0.22); }
+    .btn-boost.cooldown .boost-fill { background: rgba(138, 143, 158, 0.16); }
+
+    .boost-text {
+      position: relative;
+      z-index: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .safety-rail {
+      display: grid;
+      grid-template-columns: 1fr;
+      flex-shrink: 0;
     }
 
     .btn-stop {
-      padding: 15px 10px;
+      padding: 16px 12px;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--accent-crimson);
       color: #fff;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 800;
-      letter-spacing: 0.5px;
+      letter-spacing: 1px;
       cursor: pointer;
       box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
     }
@@ -514,7 +518,7 @@
         height: min(380px, 56vw, 44dvh);
       }
       .knob { width: 104px; height: 104px; }
-      .btn-cruise, .btn-boost, .btn-stop { padding: 20px 10px; font-size: 17px; border-radius: 14px; }
+      .btn-boost, .btn-stop { padding: 20px 14px; font-size: 19px; border-radius: 16px; }
     }
 
     /* 平板橫向雙欄駕駛艙（iPad / Tablet Landscape） */
@@ -536,7 +540,7 @@
       .top-strip { grid-area: top; }
       .setup-drawer { grid-area: drawer; }
       .telemetry-deck { grid-area: tele; }
-      .btn-boost { grid-area: boost; height: 100%; min-height: 92px; font-size: 20px; border-radius: 16px; }
+      .btn-boost { grid-area: boost; height: 100%; min-height: 96px; font-size: 20px; border-radius: 16px; }
       .safety-rail { grid-area: safety; }
       .drive-deck {
         grid-area: drive;
@@ -549,38 +553,7 @@
         height: min(380px, 72dvh, 42vw);
       }
       .knob { width: 108px; height: 108px; }
-      .btn-cruise, .btn-boost, .btn-stop { padding: 18px 8px; font-size: 15px; }
-    }
-    .btn-boost {
-      position: relative;
-      overflow: hidden;
-    }
-    .btn-boost.cooldown {
-      border-color: var(--border-hairline);
-      background: var(--bg-well);
-      color: var(--text-muted);
-      cursor: not-allowed;
-    }
-    .boost-fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 100%;
-      background: rgba(6, 182, 212, 0.22);
-      pointer-events: none;
-      transition: width 0.05s linear;
-    }
-    .btn-boost.active .boost-fill {
-      background: rgba(255, 255, 255, 0.22);
-    }
-    .btn-boost.cooldown .boost-fill {
-      background: rgba(138, 143, 158, 0.16);
-    }
-    .boost-text {
-      position: relative;
-      z-index: 1;
-      font-variant-numeric: tabular-nums;
+      .btn-stop { padding: 18px 12px; font-size: 18px; }
     }
   </style>
 </head>
@@ -637,21 +610,26 @@
       </div>
     </section>
 
-    <button class="btn-boost" id="boostBtn" type="button"><span class="boost-fill" id="boostFill"></span><span class="boost-text" id="boostText">⚡ 按住氮氣加速 (3.0s)</span></button>
+    <button class="btn-boost" id="boostBtn" type="button">
+      <span class="boost-fill" id="boostFill"></span>
+      <span class="boost-text" id="boostText">⚡ 按住氮氣加速 (1.2s)</span>
+    </button>
 
     <footer class="safety-rail">
-      <button class="btn-cruise" id="cruiseBtn" onclick="toggleCruise()">定速巡航</button>
       <button class="btn-stop" onclick="emergencyStop()">緊急煞車</button>
     </footer>
   </main>
 
 <script>
-  const BASE_PWM = 220;
-  const BOOST_PWM = 255;
+  // Info Day 小朋友賽道專用調校
+  const BASE_PWM = 170;     // 降低正常速度，方便窄彎操控
+  const BOOST_PWM = 255;    // 氮氣爆發最高動力
+  const BOOST_MAX_MS = 1200;  // 1.2 秒加速
+  const BOOST_COOL_MS = 3000; // 3.0 秒冷卻
+
   let bleDevice = null, bleChar = null;
   let port = null, writer = null;
   let curL = 0, curR = 0, lastSentPacket = '';
-  let isCruising = false;
   let isBoosting = false;
   let lastThr = 0, lastStr = 0;
   let lastTxTime = 0;
@@ -676,8 +654,9 @@
   const barR = document.getElementById('barR');
   const speedPct = document.getElementById('speedPct');
   const dirLabel = document.getElementById('dirLabel');
-  const cruiseBtn = document.getElementById('cruiseBtn');
   const boostBtn = document.getElementById('boostBtn');
+  const boostFill = document.getElementById('boostFill');
+  const boostText = document.getElementById('boostText');
   const txWord = document.getElementById('txWord');
 
   const BLE_SERVICES = [
@@ -687,7 +666,6 @@
     '49535343-fe7d-4ae5-8fa9-9fafd205e455'
   ];
 
-  // 手機震動回饋（支援 Android Chrome）
   function haptic(pattern) {
     if (navigator.vibrate) {
       try { navigator.vibrate(pattern); } catch (e) {}
@@ -718,8 +696,8 @@
   function updateOnlineBadge() {
     const savedNum = bleDevice ? getSavedCarMap()[bleDevice.id] : carNumInput.value;
     const label = savedNum ? `${savedNum} 號車` : (bleDevice ? (bleDevice.name || 'HC-04BLE') : 'USB 串口');
-    modeBadge.textContent = isCruising ? `巡航中 (${label})` : `已連線 (${label})`;
-    drawerToggle.className = isCruising ? 'conn-pill cruise' : 'conn-pill online';
+    modeBadge.textContent = `已連線 (${label})`;
+    drawerToggle.className = 'conn-pill online';
   }
 
   async function connectGatt(dev, maxAttempts = 3) {
@@ -959,23 +937,26 @@
     updateBar(barR, curR);
 
     const peak = Math.max(Math.abs(curL), Math.abs(curR));
-    speedPct.textContent = Math.round(Math.min(peak / BASE_PWM, 1.16) * 100);
+    speedPct.textContent = Math.round(Math.min(peak / BASE_PWM, 1.5) * 100);
 
     if (curL === 0 && curR === 0) dirLabel.textContent = '待機';
     else if (isBoosting) dirLabel.textContent = '⚡ 氮氣加速';
-    else if (curL > 0 && curR > 0) dirLabel.textContent = isCruising ? '定速巡航' : '前進';
+    else if (curL > 0 && curR > 0) dirLabel.textContent = '前進';
     else if (curL < 0 && curR < 0) dirLabel.textContent = '倒車';
-    else dirLabel.textContent = '差速轉向';
+    else dirLabel.textContent = '柔和轉向';
 
     sendPacket(`M:${curL},${curR}`, force);
   }
 
+  // 柔和轉向與油門曲線：輕推精準微調，轉向增益 0.82 防止窄彎甩尾
   function driveFromAxes(thr, str, force = false) {
     lastThr = thr;
     lastStr = str;
+    const smoothThr = Math.sign(thr) * Math.pow(Math.abs(thr), 1.3);
+    const smoothStr = Math.sign(str) * Math.pow(Math.abs(str), 1.65) * 0.82;
     const maxP = activeMaxPwm();
-    let l = (thr + str) * maxP;
-    let r = (thr - str) * maxP;
+    let l = (smoothThr + smoothStr) * maxP;
+    let r = (smoothThr - smoothStr) * maxP;
     const peak = Math.max(Math.abs(l), Math.abs(r), maxP);
     if (peak > maxP) { l = (l / peak) * maxP; r = (r / peak) * maxP; }
     setMotor(l, r, force);
@@ -987,13 +968,9 @@
     }
   }, 350);
 
-  // 一鍵氮氣加速（最長 3.0 秒倒數 + 5.0 秒冷卻回充）
-  const BOOST_MAX_MS = 3000;
-  const BOOST_COOL_MS = 5000;
-  const boostFill = document.getElementById('boostFill');
-  const boostText = document.getElementById('boostText');
-  let boostEnergy = 1.0;       // 1.0 = 滿電 (3.0s), 0.0 = 耗盡
-  let boostCooldown = false;   // true = 冷卻鎖定中
+  // 一鍵氮氣加速（1.2s 爆發 + 3.0s 冷卻）
+  let boostEnergy = 1.0;
+  let boostCooldown = false;
   let lastBoostTick = performance.now();
 
   function stopBoostOutput() {
@@ -1003,8 +980,6 @@
     driveDeck.classList.remove('boosting');
     if (lastThr !== 0 || lastStr !== 0) {
       driveFromAxes(lastThr, lastStr, true);
-    } else if (isCruising) {
-      setMotor(BASE_PWM, BASE_PWM, true);
     } else {
       setMotor(0, 0, true);
     }
@@ -1057,7 +1032,7 @@
         boostCooldown = false;
         boostBtn.classList.remove('cooldown');
         boostFill.style.width = '100%';
-        boostText.textContent = '⚡ 按住氮氣加速 (3.0s)';
+        boostText.textContent = '⚡ 按住氮氣加速 (1.2s)';
         haptic(20);
       }
     }
@@ -1078,37 +1053,9 @@
     if (e.target.closest('button, .joy-single')) e.preventDefault();
   });
 
-  function toggleCruise() {
-    if (!isLinkReady()) return setDrawerOpen(true);
-    haptic(25);
-    if (!isCruising) {
-      isCruising = true;
-      cruiseBtn.textContent = '巡航中';
-      cruiseBtn.classList.add('active');
-      updateOnlineBadge();
-      if (curL === 0 && curR === 0) setMotor(activeMaxPwm(), activeMaxPwm(), true);
-      else setMotor(curL, curR, true);
-    } else {
-      cancelCruise(true);
-    }
-  }
-
-  function cancelCruise(stopMotors = false) {
-    if (!isCruising) return;
-    isCruising = false;
-    cruiseBtn.textContent = '定速巡航';
-    cruiseBtn.classList.remove('active');
-    if (isLinkReady()) updateOnlineBadge();
-    if (stopMotors) setMotor(0, 0, true);
-  }
-
   function emergencyStop() {
     haptic([60, 40, 90]);
-    isBoosting = false;
-    boostBtn.classList.remove('active');
-    teleDeck.classList.remove('boosting');
-    driveDeck.classList.remove('boosting');
-    cancelCruise(false);
+    if (isBoosting) setBoost(false);
     lastThr = 0; lastStr = 0;
     document.getElementById('singleKnob').style.transform = 'translate(-50%, -50%)';
     setMotor(0, 0, true);
@@ -1132,7 +1079,6 @@
   }
 
   singlePad.addEventListener('pointerdown', e => {
-    cancelCruise(false);
     singlePtr = e.pointerId;
     singlePad.setPointerCapture(e.pointerId);
     updateSingle(e.clientX, e.clientY);
@@ -1143,7 +1089,7 @@
       singlePtr = null;
       lastThr = 0; lastStr = 0;
       singleKnob.style.transform = 'translate(-50%, -50%)';
-      if (!isCruising && !isBoosting) setMotor(0, 0, true);
+      if (!isBoosting) setMotor(0, 0, true);
     }
   };
   singlePad.addEventListener('pointerup', endSingle);
@@ -1158,13 +1104,12 @@
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return setBoost(true);
     if (keysDown.has(e.code)) return;
     keysDown.add(e.code);
-    cancelCruise(false);
     updateKeyboardDrive();
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return setBoost(false);
     keysDown.delete(e.code);
-    if (!isCruising) updateKeyboardDrive();
+    updateKeyboardDrive();
   });
   function updateKeyboardDrive() {
     let thr = 0, str = 0;
@@ -1205,21 +1150,16 @@
         const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
         const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
 
-        // 按鍵邊緣觸發：B 急煞、X 巡航、Y 尋車
         if (b(1) && !gpPrevBtns[1]) emergencyStop();
-        if (b(2) && !gpPrevBtns[2]) toggleCruise();
         if (b(3) && !gpPrevBtns[3]) pingCar();
 
-        // 按住 A(0) 或 RB(5) 觸發氮氣加速
         const gpBoost = b(0) || b(5);
         if (gpBoost !== !!gpPrevBtns.boost) setBoost(gpBoost);
 
         gpPrevBtns[1] = b(1);
-        gpPrevBtns[2] = b(2);
         gpPrevBtns[3] = b(3);
         gpPrevBtns.boost = gpBoost;
 
-        // 搖桿與板機軸向計算（支援左搖桿直推，亦支援 RT 油門 / LT 倒車）
         const stickX = Math.abs(gp.axes[0] || 0) > 0.12 ? gp.axes[0] : 0;
         const stickY = Math.abs(gp.axes[1] || 0) > 0.12 ? -(gp.axes[1]) : 0;
         const triggerThr = val(7) - val(6);
@@ -1229,7 +1169,6 @@
         if (singlePtr === null && keysDown.size === 0) {
           if (Math.abs(thr) > 0.08 || Math.abs(str) > 0.08) {
             gpActiveDriving = true;
-            cancelCruise(false);
             const rect = singlePad.getBoundingClientRect();
             const maxR = (rect.width / 2) - (singleKnob.offsetWidth / 2) - 4;
             singleKnob.style.transform = `translate(calc(-50% + ${str * maxR}px), calc(-50% + ${-thr * maxR}px))`;
@@ -1238,7 +1177,7 @@
             gpActiveDriving = false;
             lastThr = 0; lastStr = 0;
             singleKnob.style.transform = 'translate(-50%, -50%)';
-            if (!isCruising && !isBoosting) setMotor(0, 0, true);
+            if (!isBoosting) setMotor(0, 0, true);
           }
         }
       }
@@ -1247,7 +1186,7 @@
   }
   requestAnimationFrame(pollGamepad);
 
-  window.addEventListener('blur', () => { keysDown.clear(); setBoost(false); if (!isCruising) emergencyStop(); });
+  window.addEventListener('blur', () => { keysDown.clear(); setBoost(false); emergencyStop(); });
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -1257,5 +1196,3 @@
 </script>
 </body>
 </html>
-
-
